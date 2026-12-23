@@ -1,7 +1,25 @@
 export type Period = "1D" | "1W" | "1M" | "3M" | "1Y" | "MAX";
 
-/** Indexes are quoted as levels; stocks are quoted as prices */
-export type AssetKind = "index" | "stock";
+/** Indexes are quoted as levels; stocks and ETFs are quoted as prices */
+export type AssetKind = "index" | "stock" | "etf";
+
+/** Dashboard group used by the category filter */
+export type Category = "index" | "sector" | "cross_asset" | "stock";
+
+/** Filter value: one category, or every ticker */
+export type CategoryFilter = Category | "all";
+
+/** Filter tabs in display order, matching the backend's instrument order */
+export const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
+  { value: "index", label: "Indices" },
+  { value: "sector", label: "Sectors" },
+  { value: "cross_asset", label: "Cross-asset" },
+  { value: "stock", label: "Stocks" },
+  { value: "all", label: "All" },
+];
+
+/** Category shown on first load, so the table opens on the core indices */
+export const DEFAULT_CATEGORY_FILTER: CategoryFilter = "index";
 
 /**
  * A type for the market snapshot
@@ -15,6 +33,7 @@ export interface MarketSnapshot {
   currency: string;
   timezone: string;
   kind: AssetKind;
+  category: Category;
   /** Current delayed quote: index level or stock price */
   last: number | null;
   /** Session open */

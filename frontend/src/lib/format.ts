@@ -53,10 +53,10 @@ export function returnColor(value: number | null): string {
 }
 
 /**
- * Indexes are quoted as a level; stocks are quoted as a price
+ * Indexes are quoted as a level; stocks and ETFs are quoted as a price
  */
 export function quoteNoun(kind: AssetKind): "Level" | "Price" {
-  return kind === "stock" ? "Price" : "Level";
+  return kind === "index" ? "Level" : "Price";
 }
 
 /**
