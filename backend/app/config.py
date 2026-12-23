@@ -2,7 +2,10 @@ from dataclasses import dataclass
 from datetime import time
 from typing import Literal
 
-AssetKind = Literal["index", "stock"]
+AssetKind = Literal["index", "stock", "etf"]
+
+# Dashboard grouping used by the category filter (independent of quote wording)
+Category = Literal["index", "sector", "cross_asset", "stock"]
 
 """
 Regular cash-session hours in each exchange's local timezone.
@@ -12,12 +15,15 @@ US_REGULAR = ((time(9, 30), time(16, 0)),)
 ASX_REGULAR = ((time(10, 0), time(16, 0)),)
 HK_REGULAR = ((time(9, 30), time(12, 0)), (time(13, 0), time(16, 0)))
 JP_REGULAR = ((time(9, 0), time(11, 30)), (time(12, 30), time(15, 0)))
+LSE_REGULAR = ((time(8, 0), time(16, 30)),)
+XETRA_REGULAR = ((time(9, 0), time(17, 30)),)
 
 
 """
 A dataclass for a ticker (index or stock).
 Includes regular trading sessions used for open/closed status.
-kind controls UI wording: indexes use "level", stocks use "price".
+kind controls UI wording: indexes use "level", stocks and ETFs use "price".
+category controls which dashboard group (filter tab) the ticker belongs to.
 """
 @dataclass(frozen=True)
 class Instrument:
@@ -28,33 +34,107 @@ class Instrument:
     timezone: str
     sessions: tuple[tuple[time, time], ...]
     kind: AssetKind
+    category: Category
 
 
 # Keep the old name so existing comments/imports that say IndexInstrument still make sense.
 IndexInstrument = Instrument
 
 
+# A US-listed ticker: USD, New York hours
+def _us(symbol: str, name: str, kind: AssetKind, category: Category) -> Instrument:
+    return Instrument(symbol, name, "United States", "USD", "America/New_York", US_REGULAR, kind, category)
+
+
 """
-A tuple of the core equity indices.
+Equity indices across regions.
 Use a tuple to ensure immutability and order.
 """
 INDICES: tuple[Instrument, ...] = (
-    Instrument("^GSPC", "S&P 500", "United States", "USD", "America/New_York", US_REGULAR, "index"),
-    Instrument("^IXIC", "NASDAQ Composite", "United States", "USD", "America/New_York", US_REGULAR, "index"),
-    Instrument("^AXJO", "ASX 200", "Australia", "AUD", "Australia/Sydney", ASX_REGULAR, "index"),
-    Instrument("^HSI", "Hang Seng Index", "Hong Kong", "HKD", "Asia/Hong_Kong", HK_REGULAR, "index"),
-    Instrument("^N225", "Nikkei 225", "Japan", "JPY", "Asia/Tokyo", JP_REGULAR, "index"),
+    Instrument("^GSPC", "S&P 500", "United States", "USD", "America/New_York", US_REGULAR, "index", "index"),
+    Instrument("^IXIC", "NASDAQ Composite", "United States", "USD", "America/New_York", US_REGULAR, "index", "index"),
+    Instrument("^DJI", "Dow Jones Industrial Average", "United States", "USD", "America/New_York", US_REGULAR, "index", "index"),
+    Instrument("^RUT", "Russell 2000", "United States", "USD", "America/New_York", US_REGULAR, "index", "index"),
+    Instrument("^FTSE", "FTSE 100", "United Kingdom", "GBP", "Europe/London", LSE_REGULAR, "index", "index"),
+    Instrument("^STOXX50E", "Euro Stoxx 50", "Europe", "EUR", "Europe/Berlin", XETRA_REGULAR, "index", "index"),
+    Instrument("^AXJO", "ASX 200", "Australia", "AUD", "Australia/Sydney", ASX_REGULAR, "index", "index"),
+    Instrument("^HSI", "Hang Seng Index", "Hong Kong", "HKD", "Asia/Hong_Kong", HK_REGULAR, "index", "index"),
+    Instrument("^N225", "Nikkei 225", "Japan", "JPY", "Asia/Tokyo", JP_REGULAR, "index", "index"),
 )
 
 """
-Individual stocks. Current quotes are shown as prices, not index levels.
+SPDR sector ETFs: the 11 GICS sectors of the S&P 500.
+A compact cross-section for PCA / correlation / regime work.
 """
-STOCKS: tuple[Instrument, ...] = (
-    Instrument("MSFT", "Microsoft", "United States", "USD", "America/New_York", US_REGULAR, "stock"),
+SECTORS: tuple[Instrument, ...] = (
+    _us("XLK", "Technology Select Sector", "etf", "sector"),
+    _us("XLF", "Financial Select Sector", "etf", "sector"),
+    _us("XLV", "Health Care Select Sector", "etf", "sector"),
+    _us("XLY", "Consumer Discretionary Select Sector", "etf", "sector"),
+    _us("XLP", "Consumer Staples Select Sector", "etf", "sector"),
+    _us("XLE", "Energy Select Sector", "etf", "sector"),
+    _us("XLI", "Industrial Select Sector", "etf", "sector"),
+    _us("XLB", "Materials Select Sector", "etf", "sector"),
+    _us("XLU", "Utilities Select Sector", "etf", "sector"),
+    _us("XLRE", "Real Estate Select Sector", "etf", "sector"),
+    _us("XLC", "Communication Services Select Sector", "etf", "sector"),
 )
 
-# All tickers shown on the dashboard, indices first
-INSTRUMENTS: tuple[Instrument, ...] = INDICES + STOCKS
+"""
+Cross-asset proxies (commodities, rates, credit, dollar, volatility) via US-listed ETFs.
+ETFs keep regular US hours, unlike near-24h futures, so session status stays accurate.
+"""
+CROSS_ASSET: tuple[Instrument, ...] = (
+    _us("^VIX", "CBOE Volatility Index", "index", "cross_asset"),
+    _us("GLD", "Gold (SPDR Gold Shares)", "etf", "cross_asset"),
+    _us("SLV", "Silver (iShares Silver Trust)", "etf", "cross_asset"),
+    _us("USO", "Crude Oil (United States Oil Fund)", "etf", "cross_asset"),
+    _us("TLT", "20+ Year Treasuries (iShares)", "etf", "cross_asset"),
+    _us("HYG", "High Yield Corporate Bonds (iShares)", "etf", "cross_asset"),
+    _us("UUP", "US Dollar Index Bullish (Invesco)", "etf", "cross_asset"),
+)
+
+"""
+Large-cap US stocks spread across sectors. Quoted as prices, not index levels.
+"""
+STOCKS: tuple[Instrument, ...] = tuple(
+    _us(symbol, name, "stock", "stock")
+    for symbol, name in (
+        ("AAPL", "Apple"),
+        ("MSFT", "Microsoft"),
+        ("NVDA", "NVIDIA"),
+        ("AMZN", "Amazon"),
+        ("GOOGL", "Alphabet"),
+        ("META", "Meta Platforms"),
+        ("AVGO", "Broadcom"),
+        ("TSLA", "Tesla"),
+        ("ORCL", "Oracle"),
+        ("ADBE", "Adobe"),
+        ("CRM", "Salesforce"),
+        ("NFLX", "Netflix"),
+        ("BRK-B", "Berkshire Hathaway"),
+        ("JPM", "JPMorgan Chase"),
+        ("BAC", "Bank of America"),
+        ("V", "Visa"),
+        ("MA", "Mastercard"),
+        ("LLY", "Eli Lilly"),
+        ("UNH", "UnitedHealth"),
+        ("JNJ", "Johnson & Johnson"),
+        ("MRK", "Merck"),
+        ("ABBV", "AbbVie"),
+        ("WMT", "Walmart"),
+        ("COST", "Costco"),
+        ("HD", "Home Depot"),
+        ("PG", "Procter & Gamble"),
+        ("KO", "Coca-Cola"),
+        ("PEP", "PepsiCo"),
+        ("XOM", "Exxon Mobil"),
+        ("CVX", "Chevron"),
+    )
+)
+
+# All tickers shown on the dashboard, in display order
+INSTRUMENTS: tuple[Instrument, ...] = INDICES + SECTORS + CROSS_ASSET + STOCKS
 
 # A dictionary of instruments by Yahoo Finance symbol
 INSTRUMENT_BY_SYMBOL: dict[str, Instrument] = {i.symbol: i for i in INSTRUMENTS}

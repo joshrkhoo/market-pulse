@@ -95,6 +95,7 @@ def fetch_snapshot(instrument: Instrument) -> MarketSnapshot:
         currency=instrument.currency,
         timezone=instrument.timezone,
         kind=instrument.kind,
+        category=instrument.category,
         is_open=is_open,
         session_note=session_note,
     )

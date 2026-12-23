@@ -17,6 +17,12 @@ Investor return perspective for the comparison chart:
 """
 Perspective = Literal["local", "base"]
 
+# Indexes quote a level; stocks and ETFs quote a price
+AssetKind = Literal["index", "stock", "etf"]
+
+# Dashboard group for the category filter
+Category = Literal["index", "sector", "cross_asset", "stock"]
+
 
 """
 A model for the market snapshot
@@ -31,7 +37,8 @@ class MarketSnapshot(BaseModel):
     region: str
     currency: str
     timezone: str
-    kind: Literal["index", "stock"] = "index"
+    kind: AssetKind = "index"
+    category: Category = "index"
     last: float | None = Field(
         None, description="Current delayed quote (index level or stock price)"
     )
@@ -75,7 +82,7 @@ A market history response is a list of price points
 class MarketHistoryResponse(BaseModel):
     symbol: str
     name: str
-    kind: Literal["index", "stock"] = "index"
+    kind: AssetKind = "index"
     period: Period
     currency: str
     points: list[PricePoint]
@@ -101,7 +108,7 @@ One asset in a base-currency comparison: local vs base window returns + rebased 
 class ComparisonSeries(BaseModel):
     symbol: str
     name: str
-    kind: Literal["index", "stock"] = "index"
+    kind: AssetKind = "index"
     native_currency: str
     local_return_pct: float | None = Field(
         None, description="Window return in the asset native currency (no FX)"
