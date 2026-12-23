@@ -44,7 +44,8 @@ function formatTooltipDate(value: string): string {
  * Also shows local vs base-currency window returns for each asset.
  */
 export function ComparisonChart({ comparison, loading }: ComparisonChartProps) {
-  if (loading) {
+  // Only show the placeholder on first load; later loads keep the old chart so the page doesn't jump
+  if (loading && !comparison) {
     return (
       <div className="flex h-80 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/40 text-sm text-zinc-400">
         Loading comparison…
@@ -93,7 +94,15 @@ export function ComparisonChart({ comparison, loading }: ComparisonChartProps) {
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div
+      aria-busy={loading}
+      className={`relative flex flex-col gap-4 transition-opacity ${loading ? "opacity-50" : ""}`}
+    >
+      {loading && (
+        <span className="pointer-events-none absolute right-3 top-3 rounded-md bg-zinc-800/90 px-2 py-1 text-xs text-zinc-300">
+          Updating…
+        </span>
+      )}
       <div className="h-80 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>

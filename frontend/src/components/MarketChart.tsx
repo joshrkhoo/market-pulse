@@ -63,7 +63,8 @@ function formatTooltipDate(value: string, period: string): string {
 A component to display the chart of a market
 */
 export function MarketChart({ history, loading }: MarketChartProps) {
-  if (loading) {
+  // Only show the placeholder on first load; later loads keep the old chart in place
+  if (loading && !history) {
     return (
       <div className="flex h-80 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/40 text-sm text-zinc-400">
         Loading chart…
@@ -101,7 +102,17 @@ export function MarketChart({ history, loading }: MarketChartProps) {
   }));
 
   return (
-    <div className="h-80 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+    <div
+      aria-busy={loading}
+      className={`relative h-80 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 transition-opacity ${
+        loading ? "opacity-50" : ""
+      }`}
+    >
+    {loading && (
+        <span className="pointer-events-none absolute right-3 top-3 rounded-md bg-zinc-800/90 px-2 py-1 text-xs text-zinc-300">
+          Updating…
+        </span>
+      )}
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="#27272a" strokeDasharray="3 3" />
