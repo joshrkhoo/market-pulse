@@ -23,8 +23,17 @@ and the Local vs base-currency return perspective).
 
 ## Broader backlog
 
-- **Expand the instrument universe** — currently 5 indices + MSFT. Add more indices, stocks,
-  and possibly other asset types.
+- ~~**Expand the instrument universe**~~ — done: 57 tickers (9 indices, 11 sector ETFs,
+  7 cross-asset, 30 large caps). ~~Filter by category~~ also done.
+
+## Analytics (next)
+
+- **Volatility forecaster** — offline `research/` pipeline: parquet price cache, walk-forward
+  validation, naive / HAR / GARCH baselines, then ridge and LightGBM. Surface realised vs
+  forecast volatility per market in the table.
+- **Regime detector** — rolling PCA on the sector ETFs (PC1 variance share), Mahalanobis
+  turbulence, clustered into regimes; show the current regime as a header badge.
+- Compute these offline / nightly and serve results; keep model fitting out of the request path.
 - **DB setup for market config** — move the instrument catalog (today the hard-coded tuples in
   `config.py`) into a database so instruments can be added/edited without a code change or
   redeploy. Stores catalog/metadata only; live quotes still come from Yahoo each poll, so no

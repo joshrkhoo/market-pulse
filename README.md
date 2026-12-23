@@ -2,9 +2,9 @@
 
 # Market Pulse
 
-**A global market dashboard for major equity indices and selected stocks, built on Yahoo Finance data.**
+**A global market dashboard for equity indices, sector and cross-asset ETFs, and large-cap stocks, built on Yahoo Finance data.**
 
-Live quotes and session status for the US, Australia, Hong Kong and Japan. It shows price history for any market and compares markets rebased to 100, either in local currency or converted through FX into a base currency.
+Live quotes and session status for the US, UK, Europe, Australia, Hong Kong and Japan. It shows price history for any market and compares markets rebased to 100, either in local currency or converted through FX into a base currency.
 
 [**Live dashboard →**](https://market-pulse.joshrkhoo.com/)
 
@@ -63,16 +63,21 @@ What the UI shows today:
 - Chart axis/tooltip dates include the **year** on longer ranges so MAX history stays readable
 - Footer notes delayed Yahoo Finance data
 
-## V1 coverage
+## Coverage
 
-| Market | Ticker | Region | Quote |
-|---|---|---|---|
-| S&P 500 | `^GSPC` | United States | Level |
-| NASDAQ Composite | `^IXIC` | United States | Level |
-| ASX 200 | `^AXJO` | Australia | Level |
-| Hang Seng Index | `^HSI` | Hong Kong | Level |
-| Nikkei 225 | `^N225` | Japan | Level |
-| Microsoft | `MSFT` | United States | Price |
+57 tickers in four groups, filterable with the tabs above the table:
+
+| Group | Tickers |
+|---|---|
+| **Indices** | S&P 500 `^GSPC`, NASDAQ `^IXIC`, Dow `^DJI`, Russell 2000 `^RUT`, FTSE 100 `^FTSE`, Euro Stoxx 50 `^STOXX50E`, ASX 200 `^AXJO`, Hang Seng `^HSI`, Nikkei 225 `^N225` |
+| **Sectors** | The 11 SPDR sector ETFs: `XLK` `XLF` `XLV` `XLY` `XLP` `XLE` `XLI` `XLB` `XLU` `XLRE` `XLC` |
+| **Cross-asset** | VIX `^VIX`, gold `GLD`, silver `SLV`, oil `USO`, long Treasuries `TLT`, high-yield credit `HYG`, US dollar `UUP` |
+| **Stocks** | 30 US large caps across sectors (AAPL, MSFT, NVDA, JPM, XOM, …) |
+
+Indices (and VIX) are quoted as a **level**; stocks and ETFs as a **price**. Commodities, rates
+and the dollar use US-listed ETFs rather than futures so regular-session status stays accurate.
+The sector and cross-asset groups double as the cross-section for planned PCA / regime /
+volatility work.
 
 ## Project structure
 
