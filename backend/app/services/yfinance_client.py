@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import math
 
@@ -9,6 +10,7 @@ from backend.app.config import (
     INSTRUMENT_BY_SYMBOL,
     INSTRUMENTS,
     PERIOD_CONFIG,
+    SNAPSHOT_FETCH_WORKERS,
     SNAPSHOT_LOOKBACK_DAYS,
     Instrument,
 )
@@ -151,10 +153,13 @@ def fetch_snapshot(instrument: Instrument) -> MarketSnapshot:
         return base.model_copy(update={"error": str(exc)})
 
 """
-A function to fetch snapshots for every configured ticker (indices and stocks)
+A function to fetch snapshots for every configured ticker.
+Requests are I/O-bound, so a small thread pool keeps the full universe fast
+without firing every request at Yahoo at once. Output keeps config order.
 """
 def fetch_all_snapshots() -> list[MarketSnapshot]:
-    return [fetch_snapshot(instrument) for instrument in INSTRUMENTS]
+    with ThreadPoolExecutor(max_workers=SNAPSHOT_FETCH_WORKERS) as pool:
+        return list(pool.map(fetch_snapshot, INSTRUMENTS))
 
 """
 A function to fetch the history for a given symbol and period
