@@ -94,7 +94,12 @@ export function MarketTable({
                   />
                 </td>
                 <td className="px-4 py-3">
-                  <div className="font-medium text-zinc-100">{market.name}</div>
+                  <div className="font-medium text-zinc-100">
+                    {market.name}
+                    <span className="ml-2 font-mono text-xs font-normal text-zinc-500">
+                      {market.symbol}
+                    </span>
+                  </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <span className="text-xs text-zinc-500">{market.region}</span>
                     <SessionBadge isOpen={market.is_open} note={market.session_note} />

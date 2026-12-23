@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getMarketComparison, getMarketHistory, getMarkets } from "@/lib/api";
 import { formatTimestamp, formatUpdatedAgo, quoteNoun } from "@/lib/format";
 import type {
+  CategoryFilter as CategoryFilterValue,
   ComparisonResponse,
   ComparisonView,
   MarketHistoryResponse,
@@ -14,6 +15,7 @@ import type {
 import {
   COMPARISON_PERIODS,
   DEFAULT_BASE_CURRENCY,
+  DEFAULT_CATEGORY_FILTER,
   DEFAULT_COMPARE_SYMBOLS,
   DEFAULT_SYMBOL,
   LOCAL_VIEW,
@@ -21,6 +23,7 @@ import {
   MAX_COMPARISON_SYMBOLS,
 } from "@/types/market";
 
+import { CategoryFilter } from "./CategoryFilter";
 import { ComparisonChart } from "./ComparisonChart";
 import { CompareTray } from "./CompareTray";
 import { MarketChart } from "./MarketChart";
@@ -33,6 +36,7 @@ export function Dashboard() {
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
   const [marketsLoading, setMarketsLoading] = useState(true);
   const [marketsError, setMarketsError] = useState<string | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilterValue>(DEFAULT_CATEGORY_FILTER);
 
   const [selectedSymbol, setSelectedSymbol] = useState(DEFAULT_SYMBOL);
   const [period, setPeriod] = useState<Period>("1M");
@@ -235,6 +239,11 @@ export function Dashboard() {
   }, [secondsUntilRefresh, loadMarkets, loadHistory, selectedSymbol, period]);
 
   const selectedMarket = markets.find((market) => market.symbol === selectedSymbol);
+  // The filter only narrows the table; compare tray and charts still see every market
+  const visibleMarkets =
+    categoryFilter === "all"
+      ? markets
+      : markets.filter((market) => market.category === categoryFilter);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
@@ -245,7 +254,7 @@ export function Dashboard() {
           </p>
           <h1 className="mt-1 text-3xl font-semibold text-zinc-50">Global Market Dashboard</h1>
           <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-            Delayed last quotes (index levels and stock prices). Session status uses regular
+            Delayed last quotes for indices, sector and cross-asset ETFs, and large-cap stocks. Session status uses regular
             exchange hours and does not include public holidays. Quotes auto-refresh every{" "}
             {MARKET_POLL_SECONDS}s.
           </p>
@@ -279,13 +288,16 @@ export function Dashboard() {
           Loading market data…
         </div>
       ) : (
-        <MarketTable
-          markets={markets}
-          selectedSymbol={selectedSymbol}
-          onSelect={setSelectedSymbol}
-          compareSymbols={compareSymbols}
-          onToggleCompare={toggleCompare}
-        />
+        <section className="flex flex-col gap-3">
+          <CategoryFilter value={categoryFilter} onChange={setCategoryFilter} markets={markets} />
+          <MarketTable
+            markets={visibleMarkets}
+            selectedSymbol={selectedSymbol}
+            onSelect={setSelectedSymbol}
+            compareSymbols={compareSymbols}
+            onToggleCompare={toggleCompare}
+          />
+        </section>
       )}
 
       <section className="flex flex-col gap-4">
