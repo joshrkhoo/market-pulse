@@ -11,9 +11,9 @@ import pandas as pd
 import yfinance as yf
 
 from backend.app.cache import TTLCache
-from backend.app.config import PERIOD_CONFIG
+from backend.app.config import FX_INTRADAY_CONFIG, INTRADAY_PERIODS, PERIOD_CONFIG
 from backend.app.models import Period
-from backend.app.services.currency_convert import invert_fx_rate
+from backend.app.services.currency_convert import invert_fx_rate, normalise_index
 
 # Reuse FX across assets that share the same native→base pair
 _fx_cache: TTLCache[pd.Series] = TTLCache(ttl_seconds=300)
@@ -28,16 +28,16 @@ def _pair_symbol(base: str, quote: str) -> str:
 Fetch a close series for a Yahoo FX ticker over the given chart period.
 """
 def _history_closes(yahoo_symbol: str, period: Period) -> pd.Series:
-    config = PERIOD_CONFIG[period]
+    config = FX_INTRADAY_CONFIG.get(period, PERIOD_CONFIG[period])
     frame = yf.Ticker(yahoo_symbol).history(period=config["period"], interval=config["interval"])
     if frame.empty or "Close" not in frame.columns:
         return pd.Series(dtype=float)
     closes = frame["Close"].dropna()
     if closes.empty:
         return pd.Series(dtype=float)
-    # Date-normalised naive index for alignment with equity calendars
+    # Same timestamp convention as the price series (dates, or UTC times for intraday)
     closes = closes.copy()
-    closes.index = pd.DatetimeIndex(pd.to_datetime(closes.index)).tz_localize(None).normalize()
+    closes.index = normalise_index(closes.index, period in INTRADAY_PERIODS)
     # '~' flips rows where duplicated is True get flipped to false and dropped.
     # bitwise / boolean NOT operator
     return closes[~closes.index.duplicated(keep="last")].sort_index()

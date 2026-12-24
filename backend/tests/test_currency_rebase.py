@@ -7,6 +7,7 @@ from backend.app.services.currency_convert import (
     align_fx_to_prices,
     convert_to_base,
     invert_fx_rate,
+    normalise_index,
 )
 from backend.app.services.rebase import period_return_pct, rebase_to_100
 
@@ -99,3 +100,25 @@ def test_rebase_starts_at_100():
 def test_align_fx_empty_prices():
     aligned = align_fx_to_prices(pd.Series(dtype=float), pd.Series([1.5]))
     assert aligned.empty
+
+
+def test_intraday_alignment_keeps_time_of_day():
+    # Tokyo 5-minute bars (09:00 and 09:05 JST = 00:00 and 00:05 UTC), FX quoted in UTC
+    prices = pd.Series(
+        [100.0, 101.0],
+        index=pd.DatetimeIndex(["2026-09-03 09:00", "2026-09-03 09:05"]).tz_localize("Asia/Tokyo"),
+    )
+    fx = pd.Series(
+        [0.0070, 0.0071],
+        index=pd.DatetimeIndex(["2026-09-02 23:55", "2026-09-03 00:05"]).tz_localize("UTC"),
+    )
+    converted = convert_to_base(prices, fx, intraday=True)
+    # 09:00 JST uses the 23:55 UTC rate; 09:05 JST uses the 00:05 UTC rate
+    assert converted.iloc[0] == pytest.approx(100 * 0.0070)
+    assert converted.iloc[1] == pytest.approx(101 * 0.0071)
+
+
+def test_normalise_index_daily_vs_intraday():
+    idx = pd.DatetimeIndex(["2026-09-03 15:55"]).tz_localize("America/New_York")
+    assert normalise_index(idx)[0] == pd.Timestamp("2026-09-03")
+    assert normalise_index(idx, intraday=True)[0] == pd.Timestamp("2026-09-03 19:55")

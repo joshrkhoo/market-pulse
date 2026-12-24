@@ -18,6 +18,7 @@ from backend.app.config import (
     DEFAULT_BASE_CURRENCY,
     INDICES,
     INSTRUMENT_BY_SYMBOL,
+    INTRADAY_PERIODS,
     PERIOD_CONFIG,
     Instrument,
 )
@@ -28,14 +29,14 @@ from backend.app.models import (
     Period,
     Perspective,
 )
-from backend.app.services.currency_convert import convert_to_base
+from backend.app.services.currency_convert import convert_to_base, normalise_index
 from backend.app.services.fx import fetch_fx_rate_series
 from backend.app.services.rebase import period_return_pct, rebase_to_100
 from backend.app.services.yfinance_client import _to_utc
 
 
 """
-Fetch a daily native close series for one instrument.
+Fetch a native close series for one instrument (daily, or intraday for 1D / 1W).
 """
 def _native_close_series(instrument: Instrument, period: Period) -> pd.Series:
     config = PERIOD_CONFIG[period]
@@ -48,7 +49,7 @@ def _native_close_series(instrument: Instrument, period: Period) -> pd.Series:
     if closes.empty:
         return pd.Series(dtype=float)
     closes = closes.copy()
-    closes.index = pd.DatetimeIndex(pd.to_datetime(closes.index)).tz_localize(None).normalize()
+    closes.index = normalise_index(closes.index, period in INTRADAY_PERIODS)
     return closes[~closes.index.duplicated(keep="last")].sort_index()
 
 
@@ -100,7 +101,7 @@ def _build_series(
                 # Unit FX aligned onto every price date
                 fx = pd.Series(1.0, index=native.index)
 
-            converted = convert_to_base(native, fx)
+            converted = convert_to_base(native, fx, intraday=period in INTRADAY_PERIODS)
             if converted.empty:
                 return ComparisonSeries(
                     symbol=instrument.symbol,
@@ -163,7 +164,7 @@ def build_comparison(
             period=period,
             series=[],
             fetched_at=datetime.now(timezone.utc),
-            error=f"Period {period} is not supported for comparison (use daily ranges)",
+            error=f"Period {period} is not supported for comparison",
         )
 
     if symbols:
