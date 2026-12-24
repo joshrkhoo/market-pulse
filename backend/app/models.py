@@ -18,10 +18,10 @@ Investor return perspective for the comparison chart:
 Perspective = Literal["local", "base"]
 
 # Indexes quote a level; stocks and ETFs quote a price
-AssetKind = Literal["index", "stock", "etf"]
+AssetKind = Literal["index", "stock", "etf", "future"]
 
 # Dashboard group for the category filter
-Category = Literal["index", "sector", "cross_asset", "stock"]
+Category = Literal["index", "sector", "cross_asset", "commodity", "ai", "robotics", "stock"]
 
 
 """

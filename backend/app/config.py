@@ -2,10 +2,10 @@ from dataclasses import dataclass
 from datetime import time
 from typing import Literal
 
-AssetKind = Literal["index", "stock", "etf"]
+AssetKind = Literal["index", "stock", "etf", "future"]
 
 # Dashboard grouping used by the category filter (independent of quote wording)
-Category = Literal["index", "sector", "cross_asset", "stock"]
+Category = Literal["index", "sector", "cross_asset", "commodity", "ai", "robotics", "stock"]
 
 """
 Regular cash-session hours in each exchange's local timezone.
@@ -18,11 +18,23 @@ JP_REGULAR = ((time(9, 0), time(11, 30)), (time(12, 30), time(15, 0)))
 LSE_REGULAR = ((time(8, 0), time(16, 30)),)
 XETRA_REGULAR = ((time(9, 0), time(17, 30)),)
 
+"""
+Futures sessions. An end at or before the start means the session runs overnight
+into the trading day (see market_hours), e.g. CME Globex opens Sunday 18:00 New York time.
+"""
+# CME Globex energy and metals, New York time, with a daily 17:00-18:00 break
+GLOBEX = ((time(18, 0), time(17, 0)),)
+# CBOT grains, Chicago time: overnight session, then the day session
+CBOT_GRAINS = ((time(19, 0), time(7, 45)), (time(8, 30), time(13, 20)))
+# ICE US softs, New York time
+ICE_COFFEE = ((time(4, 15), time(13, 30)),)
+ICE_SUGAR = ((time(3, 30), time(13, 0)),)
+
 
 """
 A dataclass for a ticker (index or stock).
 Includes regular trading sessions used for open/closed status.
-kind controls UI wording: indexes use "level", stocks and ETFs use "price".
+kind controls UI wording: indexes use "level", stocks, ETFs and futures use "price".
 category controls which dashboard group (filter tab) the ticker belongs to.
 """
 @dataclass(frozen=True)
@@ -44,6 +56,16 @@ IndexInstrument = Instrument
 # A US-listed ticker: USD, New York hours
 def _us(symbol: str, name: str, kind: AssetKind, category: Category) -> Instrument:
     return Instrument(symbol, name, "United States", "USD", "America/New_York", US_REGULAR, kind, category)
+
+
+# A Tokyo-listed stock: JPY, Tokyo hours
+def _tokyo(symbol: str, name: str, category: Category) -> Instrument:
+    return Instrument(symbol, name, "Japan", "JPY", "Asia/Tokyo", JP_REGULAR, "stock", category)
+
+
+# A US futures contract (Yahoo's continuous front month), quoted in USD
+def _future(symbol: str, name: str, timezone: str, sessions: tuple[tuple[time, time], ...]) -> Instrument:
+    return Instrument(symbol, name, "United States", "USD", timezone, sessions, "future", "commodity")
 
 
 """
@@ -95,20 +117,71 @@ CROSS_ASSET: tuple[Instrument, ...] = (
 )
 
 """
+Commodity futures: energy, metals and agriculture.
+Yahoo's =F tickers roll from one contract to the next, so a roll day can show a small jump.
+Grains and softs are quoted in US cents, as the exchanges quote them.
+"""
+COMMODITIES: tuple[Instrument, ...] = (
+    _future("CL=F", "WTI Crude Oil ($/barrel)", "America/New_York", GLOBEX),
+    _future("BZ=F", "Brent Crude Oil ($/barrel)", "America/New_York", GLOBEX),
+    _future("NG=F", "Natural Gas ($/MMBtu)", "America/New_York", GLOBEX),
+    _future("RB=F", "Gasoline ($/gallon)", "America/New_York", GLOBEX),
+    _future("GC=F", "Gold ($/oz)", "America/New_York", GLOBEX),
+    _future("SI=F", "Silver ($/oz)", "America/New_York", GLOBEX),
+    _future("HG=F", "Copper ($/lb)", "America/New_York", GLOBEX),
+    _future("PL=F", "Platinum ($/oz)", "America/New_York", GLOBEX),
+    _future("ZC=F", "Corn (¢/bushel)", "America/Chicago", CBOT_GRAINS),
+    _future("ZW=F", "Wheat (¢/bushel)", "America/Chicago", CBOT_GRAINS),
+    _future("ZS=F", "Soybeans (¢/bushel)", "America/Chicago", CBOT_GRAINS),
+    _future("KC=F", "Coffee (¢/lb)", "America/New_York", ICE_COFFEE),
+    _future("SB=F", "Sugar (¢/lb)", "America/New_York", ICE_SUGAR),
+)
+
+"""
+AI: chip makers, cloud and model builders, and AI infrastructure.
+OpenAI and Anthropic are private, so their listed backers stand in for them:
+Microsoft and SoftBank (OpenAI), Amazon and Alphabet (Anthropic), NVIDIA (both).
+"""
+AI: tuple[Instrument, ...] = tuple(
+    _us(symbol, name, "stock", "ai")
+    for symbol, name in (
+        ("NVDA", "NVIDIA"),
+        ("MSFT", "Microsoft"),
+        ("GOOGL", "Alphabet"),
+        ("AMZN", "Amazon"),
+        ("META", "Meta Platforms"),
+        ("AVGO", "Broadcom"),
+        ("AMD", "AMD"),
+        ("TSM", "TSMC"),
+        ("ASML", "ASML"),
+        ("ARM", "Arm Holdings"),
+        ("ORCL", "Oracle"),
+        ("PLTR", "Palantir"),
+        ("CRWV", "CoreWeave"),
+    )
+) + (_tokyo("9984.T", "SoftBank Group", "ai"),)
+
+"""
+Robotics and industrial automation.
+"""
+ROBOTICS: tuple[Instrument, ...] = (
+    _us("ISRG", "Intuitive Surgical", "stock", "robotics"),
+    _us("TER", "Teradyne (Universal Robots)", "stock", "robotics"),
+    _us("ROK", "Rockwell Automation", "stock", "robotics"),
+    _us("SYM", "Symbotic", "stock", "robotics"),
+    _tokyo("6954.T", "Fanuc", "robotics"),
+    _tokyo("6506.T", "Yaskawa Electric", "robotics"),
+    _us("BOTZ", "Robotics & AI ETF (Global X)", "etf", "robotics"),
+)
+
+"""
 Large-cap US stocks spread across sectors. Quoted as prices, not index levels.
 """
 STOCKS: tuple[Instrument, ...] = tuple(
     _us(symbol, name, "stock", "stock")
     for symbol, name in (
         ("AAPL", "Apple"),
-        ("MSFT", "Microsoft"),
-        ("NVDA", "NVIDIA"),
-        ("AMZN", "Amazon"),
-        ("GOOGL", "Alphabet"),
-        ("META", "Meta Platforms"),
-        ("AVGO", "Broadcom"),
         ("TSLA", "Tesla"),
-        ("ORCL", "Oracle"),
         ("ADBE", "Adobe"),
         ("CRM", "Salesforce"),
         ("NFLX", "Netflix"),
@@ -134,7 +207,7 @@ STOCKS: tuple[Instrument, ...] = tuple(
 )
 
 # All tickers shown on the dashboard, in display order
-INSTRUMENTS: tuple[Instrument, ...] = INDICES + SECTORS + CROSS_ASSET + STOCKS
+INSTRUMENTS: tuple[Instrument, ...] = INDICES + SECTORS + CROSS_ASSET + COMMODITIES + AI + ROBOTICS + STOCKS
 
 # A dictionary of instruments by Yahoo Finance symbol
 INSTRUMENT_BY_SYMBOL: dict[str, Instrument] = {i.symbol: i for i in INSTRUMENTS}
