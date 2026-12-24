@@ -1,0 +1,4 @@
+# Research-only dependencies, kept out of the API's requirements.txt so Railway stays lean
+-r ../requirements.txt
+pyarrow>=17
+numpy>=1.26

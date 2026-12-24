@@ -22,3 +22,6 @@ out/
 # Logs
 *.log
 .cursor/
+
+# Research price store (regenerate with: python -m research.data update)
+research/data/
