@@ -1,0 +1,58 @@
+# Refreshes the dashboard's next-week volatility forecasts every weekday after the US close.
+# Downloads prices, runs the research tests, exports forecasts, and commits the JSON if it
+# changed. That push redeploys the API on Railway, which then serves the new numbers.
+name: Nightly volatility forecasts
+
+on:
+  schedule:
+    # 22:30 UTC, Mon-Fri: after the 16:00 New York close in both summer and winter time
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: volatility-forecasts
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            research/requirements.txt
+
+      - name: Install research dependencies
+        run: pip install -r research/requirements.txt
+
+      - name: Download prices
+        run: python -m research.data update
+
+      - name: Research tests
+        run: python -m pytest -q research/tests
+
+      - name: Export forecasts
+        run: python -m research.volatility export
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- backend/app/data/volatility.json; then
+            echo "Forecasts unchanged"
+            exit 0
+          fi
+          as_of=$(python -c "import json;m=json.load(open('backend/app/data/volatility.json'))['markets'];print(m['^GSPC']['as_of'])")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/app/data/volatility.json
+          git commit -m "Nightly volatility forecasts (data to ${as_of})"
+          git pull --rebase origin main
+          git push origin HEAD:main
