@@ -1,10 +1,10 @@
 export type Period = "1D" | "1W" | "1M" | "3M" | "1Y" | "MAX";
 
-/** Indexes are quoted as levels; stocks and ETFs are quoted as prices */
-export type AssetKind = "index" | "stock" | "etf";
+/** Indexes are quoted as levels; stocks, ETFs and futures are quoted as prices */
+export type AssetKind = "index" | "stock" | "etf" | "future";
 
 /** Dashboard group used by the category filter */
-export type Category = "index" | "sector" | "cross_asset" | "stock";
+export type Category = "index" | "sector" | "cross_asset" | "commodity" | "ai" | "robotics" | "stock";
 
 /** Filter value: one category, or every ticker */
 export type CategoryFilter = Category | "all";
@@ -14,6 +14,9 @@ export const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
   { value: "index", label: "Indices" },
   { value: "sector", label: "Sectors" },
   { value: "cross_asset", label: "Cross-asset" },
+  { value: "commodity", label: "Commodities" },
+  { value: "ai", label: "AI" },
+  { value: "robotics", label: "Robotics" },
   { value: "stock", label: "Stocks" },
   { value: "all", label: "All" },
 ];

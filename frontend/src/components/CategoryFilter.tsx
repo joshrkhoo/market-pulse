@@ -11,7 +11,7 @@ interface CategoryFilterProps {
 }
 
 /**
- * Tabs that narrow the market table to one group (indices, sectors, cross-asset, stocks)
+ * Tabs that narrow the market table to one group (indices, sectors, commodities, AI, ...)
  */
 export function CategoryFilter({ value, onChange, markets }: CategoryFilterProps) {
   return (
