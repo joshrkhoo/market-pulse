@@ -241,7 +241,7 @@ SNAPSHOT_LOOKBACK_DAYS = "10d"
 # Snapshot cache is short so last quotes can refresh while markets are open
 SNAPSHOT_CACHE_SECONDS = 15
 # Parallel Yahoo requests when snapshotting the whole universe
-SNAPSHOT_FETCH_WORKERS = 8
+SNAPSHOT_FETCH_WORKERS = 24
 HISTORY_CACHE_SECONDS = 60
 
 # Comparison chart: base-currency performance after FX conversion + rebase to 100
