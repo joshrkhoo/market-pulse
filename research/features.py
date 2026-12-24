@@ -69,10 +69,13 @@ def build_frame(
     The most recent `horizon` rows have y = NaN (their future hasn't happened yet);
     they are exactly the rows we forecast from.
     """
-    rows = prices[prices["symbol"] == symbol].sort_values("date").set_index("date")
+    rows = prices[prices["symbol"] == symbol].sort_values("date").set_index("date").copy()
     if rows.empty:
         raise ValueError(f"no prices for {symbol}")
 
+    # Prices at or below zero (WTI crude, April 2020) have no log return; treat them as missing
+    for column in ["adj_close", "high", "low"]:
+        rows[column] = rows[column].where(rows[column] > 0)
     r = np.log(rows["adj_close"]).diff()
     r2 = r**2
     pk = parkinson_variance(rows["high"], rows["low"])

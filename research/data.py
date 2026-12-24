@@ -241,7 +241,8 @@ def log_returns(prices: pd.DataFrame, column: str = "adj_close") -> pd.DataFrame
     return. Missing values stay NaN; they are never filled with 0.
     """
     ordered = prices.sort_values(["symbol", "date"])
-    rets = np.log(ordered[column]).groupby(ordered["symbol"]).diff()
+    # A price at or below zero (WTI crude, April 2020) has no log; its returns stay NaN
+    rets = np.log(ordered[column].where(ordered[column] > 0)).groupby(ordered["symbol"]).diff()
     long = ordered.assign(ret=rets).dropna(subset=["ret"])
     wide = long.pivot(index="date", columns="symbol", values="ret")
     wide.columns.name = None

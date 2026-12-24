@@ -145,3 +145,10 @@ def test_todays_possibly_unfinished_bar_is_not_stored(tmp_path):
     prices, _ = data.update_prices(["AAA"], path=tmp_path / "p.parquet", downloader=fake, today=date(2026, 1, 9))
 
     assert prices["date"].max() == pd.Timestamp("2026-01-08")
+
+
+def test_log_returns_skip_non_positive_prices():
+    prices = _bars("OIL", ["2020-04-17", "2020-04-20", "2020-04-21", "2020-04-22"], [18.27, -37.63, 10.01, 13.78])
+    rets = data.log_returns(prices)["OIL"]
+    assert rets.notna().sum() == 1
+    assert rets.iloc[-1] == pytest.approx(np.log(13.78 / 10.01))

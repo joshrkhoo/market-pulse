@@ -87,3 +87,14 @@ def test_usable_features_drops_missing_volume():
     assert "volume_ratio" not in usable
     assert "vix" not in usable
     assert set(F.HAR_FEATURES) <= set(usable)
+
+
+def test_non_positive_prices_become_missing_not_inf():
+    # WTI crude closed at -37.63 on 20 April 2020; its log return doesn't exist
+    closes = _random_walk(80)
+    closes[40] = -37.63
+    frame = F.build_frame(_prices("OIL", closes), "OIL", vix_symbol="NONE")
+    numeric = frame.drop(columns=["vix"]).to_numpy()
+    assert not np.isinf(numeric).any()
+    assert frame["r"].iloc[40:42].isna().all()
+    assert frame["r"].iloc[45:].notna().all()
