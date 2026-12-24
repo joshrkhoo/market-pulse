@@ -6,7 +6,7 @@ import { PERIODS } from "@/types/market";
 interface PeriodSelectorProps {
   value: Period;
   onChange: (period: Period) => void;
-  /** Optional subset of periods (comparison chart uses daily ranges only) */
+  /** Optional subset of periods (defaults to every range) */
   periods?: Period[];
 }
 

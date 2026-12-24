@@ -1,4 +1,4 @@
-export type Period = "1D" | "1W" | "1M" | "3M" | "1Y" | "MAX";
+export type Period = "1D" | "1W" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "5Y" | "MAX";
 
 /** Indexes are quoted as levels; stocks, ETFs and futures are quoted as prices */
 export type AssetKind = "index" | "stock" | "etf" | "future";
@@ -88,10 +88,10 @@ export interface MarketHistoryResponse {
   error: string | null;
 }
 
-export const PERIODS: Period[] = ["1D", "1W", "1M", "3M", "1Y", "MAX"];
+export const PERIODS: Period[] = ["1D", "1W", "1M", "3M", "6M", "YTD", "1Y", "5Y", "MAX"];
 
-/** Daily ranges used by the FX + rebase comparison chart */
-export const COMPARISON_PERIODS: Period[] = ["1M", "3M", "1Y", "MAX"];
+/** The comparison chart supports every range; 1D and 1W use intraday bars */
+export const COMPARISON_PERIODS: Period[] = PERIODS;
 
 export const DEFAULT_SYMBOL = "^GSPC";
 

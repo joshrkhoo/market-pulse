@@ -1,4 +1,4 @@
-import type { AssetKind } from "@/types/market";
+import type { AssetKind, Period } from "@/types/market";
 
 /**
  * A function to format a numeric quote
@@ -50,6 +50,35 @@ export function returnColor(value: number | null): string {
   if (value > 0) return "text-emerald-400";
   if (value < 0) return "text-rose-400";
   return "text-zinc-300";
+}
+
+/**
+ * Format a chart timestamp for the x-axis.
+ * Intraday ranges show times; longer ranges include the year so labels stay meaningful.
+ */
+export function formatAxisDate(value: string, period: Period): string {
+  const date = new Date(value);
+  if (period === "1D") {
+    return date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  }
+  if (period === "1W" || period === "1M") {
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" });
+  }
+  // 3M and longer: month + year so decades of history stay readable
+  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
+/**
+ * Format a chart timestamp for the tooltip (more detail than the axis).
+ * Intraday ranges include the time of day.
+ */
+export function formatTooltipDate(value: string, period: Period): string {
+  const date = new Date(value);
+  const day: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric" };
+  if (period === "1D" || period === "1W") {
+    return date.toLocaleString("en-US", { ...day, hour: "2-digit", minute: "2-digit" });
+  }
+  return date.toLocaleDateString("en-US", day);
 }
 
 /**

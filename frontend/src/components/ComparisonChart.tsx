@@ -13,30 +13,11 @@ import {
 
 import type { ComparisonResponse } from "@/types/market";
 import { colorForSymbol } from "@/types/market";
-import { formatReturn, returnColor } from "@/lib/format";
+import { formatAxisDate, formatReturn, formatTooltipDate, returnColor } from "@/lib/format";
 
 interface ComparisonChartProps {
   comparison: ComparisonResponse | null;
   loading: boolean;
-}
-
-/**
- * Format comparison chart dates (daily series; always include year on long ranges)
- */
-function formatAxisDate(value: string, period: string): string {
-  const date = new Date(value);
-  if (period === "1M") {
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" });
-  }
-  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-}
-
-function formatTooltipDate(value: string): string {
-  return new Date(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }
 
 /**
@@ -127,7 +108,7 @@ export function ComparisonChart({ comparison, loading }: ComparisonChartProps) {
                 border: "1px solid #3f3f46",
                 borderRadius: "8px",
               }}
-              labelFormatter={(value) => formatTooltipDate(String(value))}
+              labelFormatter={(value) => formatTooltipDate(String(value), comparison.period)}
               formatter={(value, name) => [Number(value).toFixed(2), String(name)]}
             />
             <Legend />
