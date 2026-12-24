@@ -23,8 +23,9 @@ and the Local vs base-currency return perspective).
 
 ## Broader backlog
 
-- ~~**Expand the instrument universe**~~ — done: 57 tickers (9 indices, 11 sector ETFs,
-  7 cross-asset, 30 large caps). ~~Filter by category~~ also done.
+- ~~**Expand the instrument universe**~~ — done: 84 tickers (9 indices, 11 sector ETFs,
+  7 cross-asset, 13 commodity futures, 14 AI, 7 robotics, 23 other large caps).
+  ~~Filter by category~~ also done.
 
 ## Analytics (next)
 

@@ -29,7 +29,7 @@ yfinance ──► data.py ──► research/data/prices.parquet
 source .venv/bin/activate
 pip install -r research/requirements.txt
 
-python -m research.data update     # first run downloads ~30 years for 57 tickers (~20 s)
+python -m research.data update     # first run downloads ~30 years for 84 tickers (~30 s)
 python -m research.data summary    # rows and date range per ticker
 python -m research.data check      # data quality report
 pytest research/tests/             # offline tests (no network)
@@ -58,7 +58,7 @@ the data to stay **fixed** between runs.
 
 | Fetching from Yahoo every run | Local Parquet store |
 |---|---|
-| Slow: 57 tickers × decades of data | Loads in well under a second |
+| Slow: 84 tickers × decades of data | Loads in well under a second |
 | Rate limits and occasional failures | Works offline once downloaded |
 | Yahoo quietly revises past adjusted prices | One snapshot, so results reproduce |
 | A score change could be your code *or* the data | Only your code changes |

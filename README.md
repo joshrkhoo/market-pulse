@@ -2,7 +2,7 @@
 
 # Market Pulse
 
-**A global market dashboard for equity indices, sector and cross-asset ETFs, and large-cap stocks, built on Yahoo Finance data.**
+**A global market dashboard for equity indices, sector and cross-asset ETFs, commodity futures, AI and robotics companies, and large-cap stocks, built on Yahoo Finance data.**
 
 Live quotes and session status for the US, UK, Europe, Australia, Hong Kong and Japan. It shows price history for any market and compares markets rebased to 100, either in local currency or converted through FX into a base currency.
 
@@ -66,19 +66,32 @@ What the UI shows today:
 
 ## Coverage
 
-57 tickers in four groups, filterable with the tabs above the table:
+84 tickers in seven groups, filterable with the tabs above the table:
 
 | Group | Tickers |
 |---|---|
 | **Indices** | S&P 500 `^GSPC`, NASDAQ `^IXIC`, Dow `^DJI`, Russell 2000 `^RUT`, FTSE 100 `^FTSE`, Euro Stoxx 50 `^STOXX50E`, ASX 200 `^AXJO`, Hang Seng `^HSI`, Nikkei 225 `^N225` |
 | **Sectors** | The 11 SPDR sector ETFs: `XLK` `XLF` `XLV` `XLY` `XLP` `XLE` `XLI` `XLB` `XLU` `XLRE` `XLC` |
 | **Cross-asset** | VIX `^VIX`, gold `GLD`, silver `SLV`, oil `USO`, long Treasuries `TLT`, high-yield credit `HYG`, US dollar `UUP` |
-| **Stocks** | 30 US large caps across sectors (AAPL, MSFT, NVDA, JPM, XOM, …) |
+| **Commodities** | Futures: WTI `CL=F`, Brent `BZ=F`, natural gas `NG=F`, gasoline `RB=F`, gold `GC=F`, silver `SI=F`, copper `HG=F`, platinum `PL=F`, corn `ZC=F`, wheat `ZW=F`, soybeans `ZS=F`, coffee `KC=F`, sugar `SB=F` |
+| **AI** | NVIDIA, Microsoft, Alphabet, Amazon, Meta, Broadcom, AMD, TSMC, ASML, Arm, Oracle, Palantir, CoreWeave, SoftBank `9984.T` |
+| **Robotics** | Intuitive Surgical `ISRG`, Teradyne `TER` (Universal Robots), Rockwell `ROK`, Symbotic `SYM`, Fanuc `6954.T`, Yaskawa `6506.T`, Robotics & AI ETF `BOTZ` |
+| **Stocks** | 23 other US large caps across sectors (AAPL, TSLA, JPM, LLY, XOM, …) |
 
-Indices (and VIX) are quoted as a **level**; stocks and ETFs as a **price**. Commodities, rates
-and the dollar use US-listed ETFs rather than futures so regular-session status stays accurate.
-The sector and cross-asset groups double as the cross-section for planned PCA / regime /
-volatility work.
+Indices (and VIX) are quoted as a **level**; stocks, ETFs and futures as a **price**.
+
+- **OpenAI and Anthropic are private**, so they can't be quoted. The AI group holds their
+  listed backers instead: Microsoft and SoftBank (OpenAI), Amazon and Alphabet (Anthropic),
+  and NVIDIA (both).
+- **Commodity futures** use Yahoo's continuous front-month contracts, so a contract roll can
+  show as a small jump. Grains and softs are quoted in US cents, as the exchanges quote them.
+  Their session status follows the real futures hours, including CME Globex's overnight
+  session (Sunday 18:00 to Friday 17:00 New York time, with a daily one-hour break).
+- WTI crude closed at **−$37.63** on 20 April 2020. Log returns don't exist for negative
+  prices, so the research pipeline treats those days as missing.
+
+The sector, cross-asset and commodity groups double as the cross-section for planned PCA /
+regime work.
 
 ## Research pipeline
 
@@ -92,7 +105,7 @@ Volatility column.
 
 ### Price store: `research/data.py`
 
-**What:** a local Parquet copy of daily OHLCV for all 57 dashboard tickers, about 520k rows
+**What:** a local Parquet copy of daily OHLCV for all 84 dashboard tickers, about 690k rows
 going back to 1928 for the S&P 500.
 
 **Why:** research reruns experiments constantly. Fetching from Yahoo each time is slow
@@ -298,10 +311,10 @@ local vs base return perspectives.
 ## Notes
 
 - Daily percentage change uses the prior **trading** close, not the prior calendar day.
-- Session status uses regular weekday hours (including lunch breaks) and does not include public holidays.
+- Session status uses regular weekday hours (including lunch breaks and overnight futures sessions) and does not include public holidays.
 - Quotes auto-refresh every **75 seconds**. The header shows “updated X ago” and a countdown to the next poll; the manual **Refresh** button still works.
 - Open is the session open. Close is the last completed session close (previous close while the market is still open). When a market is closed, Current and Close are often the same.
-- Indexes are quoted as a **level**; stocks are quoted as a **price**.
+- Indexes are quoted as a **level**; stocks, ETFs and futures are quoted as a **price**.
 - Yahoo Finance data is delayed — this is not a real-time trading system.
 - Index levels are not directly comparable across markets; tick markets into the **compare chart** (rebased to 100) or use percentage returns.
 - On the compare chart, **local return** is native-currency performance only; **base-currency return** includes FX. Conversion runs before rebasing. This is not labelled as realised return.
