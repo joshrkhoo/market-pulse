@@ -100,7 +100,8 @@ export function ComparisonChart({ comparison, loading }: ComparisonChartProps) {
               stroke="#71717a"
               fontSize={12}
               width={48}
-              tickFormatter={(value: number) => value.toFixed(0)}
+              // Short ranges move a fraction of a point, so keep a decimal when ticks need one
+              tickFormatter={(value: number) => (Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1))}
             />
             <Tooltip
               contentStyle={{

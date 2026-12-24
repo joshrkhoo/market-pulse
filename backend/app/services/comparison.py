@@ -8,6 +8,7 @@ Neither is labelled as realised return.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -19,6 +20,7 @@ from backend.app.config import (
     INDICES,
     INSTRUMENT_BY_SYMBOL,
     INTRADAY_PERIODS,
+    MAX_COMPARISON_SYMBOLS,
     PERIOD_CONFIG,
     Instrument,
 )
@@ -177,10 +179,14 @@ def build_comparison(
     else:
         instruments = list(INDICES)
 
-    series = [
-        _build_series(instrument, period, base_currency.upper(), perspective)
-        for instrument in instruments
-    ]
+    # Fetch every series at once; each one is a separate Yahoo round trip
+    with ThreadPoolExecutor(max_workers=MAX_COMPARISON_SYMBOLS) as pool:
+        series = list(
+            pool.map(
+                lambda instrument: _build_series(instrument, period, base_currency.upper(), perspective),
+                instruments,
+            )
+        )
     return ComparisonResponse(
         base_currency=base_currency.upper(),
         perspective=perspective,

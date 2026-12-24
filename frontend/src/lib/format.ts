@@ -64,7 +64,11 @@ export function formatAxisDate(value: string, period: Period): string {
   if (period === "1W" || period === "1M") {
     return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" });
   }
-  // 3M and longer: month + year so decades of history stay readable
+  // Within a year, month labels alone would repeat; show the day too
+  if (period === "3M" || period === "6M" || period === "YTD") {
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+  // 1Y and longer: month + year so decades of history stay readable
   return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 

@@ -58,8 +58,8 @@ What the UI shows today:
 - **Session status** from regular exchange hours (e.g. `Closed · Opens Fri 09:30`) — lunch breaks count as closed; public holidays are not modelled
 - **Automatic refreshing** every **75 seconds**, with **Updated just now / Xs ago** and **Next refresh in Ns** next to the manual **Refresh** button
 - **Volatility column**: each market's past-month realised volatility and a model forecast for next week (↗ rising / ↘ falling), refreshed every weekday by the research pipeline
-- **Historical line chart** with ranges `1D`, `1W`, `1M`, `3M`, `1Y`, `MAX` (native prices/levels)
-- **Compare mode**: tick markets in the table (up to **6**) to plot them on one chart, rebased to 100. Clicking a row still opens its single-asset chart; the checkbox is separate
+- **Historical line chart** with ranges `1D`, `1W`, `1M`, `3M`, `6M`, `YTD`, `1Y`, `5Y`, `MAX` (native prices/levels)
+- **Compare mode**: tick markets in the table (up to **6**) to plot them on one chart, rebased to 100, over any of the same ranges. On `1D` and `1W` each market's intraday bars share one clock, so Tokyo's session sits before New York's. Clicking a row still opens its single-asset chart; the checkbox is separate
 - **Return perspective** for the compare chart: **Local** rebases each market in its own currency (no FX), or pick a base currency (default **USD**) to convert via FX first. Shows **local return** vs **base-currency return** for the window
 - Chart axis/tooltip dates include the **year** on longer ranges so MAX history stays readable
 - Footer notes delayed Yahoo Finance data
@@ -275,11 +275,16 @@ across the table, tray, and chart legend.
 
 **Pipeline (per market):**
 
-1. Fetch the daily native close series from Yahoo.
+1. Fetch the native close series from Yahoo: daily bars, or 5-minute (`1D`) and hourly (`1W`)
+   bars for the intraday ranges.
 2. If the perspective is **base**, fetch the FX series (`1 native = X base`), inverting the pair
    if Yahoo only quotes it the other way, and align it to the asset's trading dates — missing
    FX dates use the most recent previous rate (never filled with `0`). Same-currency assets use a
    rate of `1`. The **local** perspective skips this step entirely.
+   - Daily ranges align on each market's own trading date.
+   - Intraday ranges align on UTC timestamps, so each bar uses the FX rate at that moment.
+     FX is fetched over a wider window than the prices, so a market that opened before the
+     FX window started (Tokyo, for example) still has a rate to use.
 3. Convert (native × FX) when in the base perspective, then **rebase to 100** so every line
    starts at the same point and relative performance is comparable.
 
@@ -295,7 +300,7 @@ Responses are cached in-memory with short TTLs so the UI can poll without hammer
 
 - Snapshots (`/api/markets`, `/api/markets/snapshot`): **15s**
 - History (`/api/markets/history`): **60s**
-- Comparison (`/api/markets/compare`): **120s** (keyed by period, perspective, base currency, symbols)
+- Comparison (`/api/markets/compare`): **120s** (keyed by period, perspective, base currency, symbols). The markets in one request are fetched in parallel
 - FX rate series: **300s**
 
 ## Tests

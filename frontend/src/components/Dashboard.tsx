@@ -349,7 +349,8 @@ export function Dashboard() {
               The single-asset chart above stays in native prices.
             </p>
           </div>
-          <div className="flex flex-col gap-2 sm:items-end">
+          {/* Keep the controls on one row each; the description wraps instead */}
+          <div className="flex shrink-0 flex-col gap-2 sm:items-end">
             <PeriodSelector
               value={comparePeriod}
               onChange={setComparePeriod}
