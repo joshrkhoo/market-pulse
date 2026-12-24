@@ -32,8 +32,12 @@ BENCHMARK = "HAR"
 LIVE_MODEL = "Ridge"
 
 
-def model_factories(frame: pd.DataFrame, feature_list: list[str]) -> dict[str, evaluate.ModelFactory]:
-    returns = frame["r"]
+def model_factories(
+    frame: pd.DataFrame, feature_list: list[str], returns: pd.Series | None = None
+) -> dict[str, evaluate.ModelFactory]:
+    # GARCH filters through daily returns; live forecasts need returns up to the latest day,
+    # including the most recent days whose targets aren't known yet
+    returns = frame["r"] if returns is None else returns
     return {
         "Naive": models.Naive,
         "HAR": models.HAR,
@@ -131,6 +135,58 @@ def plot_results(result: dict, out_dir: Path) -> None:
     plt.close(fig)
 
 
+# Tickers need this much labelled history before a live forecast is published
+MIN_LIVE_ROWS = 3 * F.TRADING_DAYS
+
+# Forecasting the volatility of the VIX itself (vol of vol) isn't meaningful here
+SKIP_LIVE = {"^VIX"}
+
+
+def live_forecast(prices: pd.DataFrame, symbol: str, model_name: str = LIVE_MODEL) -> dict | None:
+    """
+    Fit the live model on all of a ticker's labelled history and forecast from its latest day.
+    Returns None if the ticker has too little history or its latest features are incomplete.
+    """
+    frame, feature_list = prepare(prices, symbol)
+    labelled = frame.dropna(subset=feature_list + ["y", "r"])
+    latest = frame.dropna(subset=feature_list).tail(1)
+    if len(labelled) < MIN_LIVE_ROWS or latest.empty:
+        return None
+
+    factory = model_factories(labelled, feature_list, returns=frame["r"])[model_name]
+    model = factory().fit(labelled, labelled["y"])
+    forecast = float(model.predict(latest)[0])
+
+    r2 = frame["r"].dropna() ** 2
+    return {
+        "as_of": latest.index[0].date().isoformat(),
+        "realised_vol_1w": round(float(F.annualise(r2.tail(F.WEEK).mean())), 4),
+        "realised_vol_1m": round(float(F.annualise(r2.tail(F.MONTH).mean())), 4),
+        "forecast_vol_1w": round(float(F.annualise(forecast)), 4),
+    }
+
+
+def export_forecasts(path: Path = EXPORT_PATH, model_name: str = LIVE_MODEL) -> dict:
+    """Write live forecasts for every dashboard ticker to the JSON file the API serves."""
+    prices = data.load_prices()
+    markets = {}
+    for symbol in data.default_symbols():
+        if symbol in SKIP_LIVE:
+            continue
+        result = live_forecast(prices, symbol, model_name)
+        if result is not None:
+            markets[symbol] = result
+    payload = {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "model": model_name,
+        "horizon_days": F.HORIZON,
+        "markets": markets,
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n")
+    return payload
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Next-week volatility forecasting")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -138,6 +194,9 @@ def main(argv: list[str] | None = None) -> int:
     run_cmd.add_argument("--symbol", default="^GSPC")
     run_cmd.add_argument("--start", default=SAMPLE_START)
     run_cmd.add_argument("--min-train-years", type=int, default=MIN_TRAIN_YEARS)
+    export_cmd = sub.add_parser("export", help="live forecasts for every ticker -> API JSON")
+    export_cmd.add_argument("--out", type=Path, default=EXPORT_PATH)
+    export_cmd.add_argument("--model", default=LIVE_MODEL)
     args = parser.parse_args(argv)
 
     pd.set_option("display.width", 140)
@@ -150,6 +209,9 @@ def main(argv: list[str] | None = None) -> int:
         print(result["yearly"].round(4).to_string(), "\n")
         print(result["importance"].round(3).to_string())
         print(f"\nSaved to {out_dir}")
+    elif args.command == "export":
+        payload = export_forecasts(args.out, args.model)
+        print(f"Wrote {len(payload['markets'])} {payload['model']} forecasts to {args.out}")
     return 0
 
 
