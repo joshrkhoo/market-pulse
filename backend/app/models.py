@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 A type for the period
 This is used to store the period for the market history response
 """
-Period = Literal["1D", "1W", "1M", "3M", "1Y", "MAX"]
+Period = Literal["1D", "1W", "1M", "3M", "6M", "YTD", "1Y", "5Y", "MAX"]
 
 
 """

@@ -143,7 +143,7 @@ def get_market_history(
 # Multi-asset comparison: rebase to 100 in each asset's own currency (local) or a base currency
 @app.get("/api/markets/compare", response_model=ComparisonResponse)
 def get_market_comparison(
-    period: Period = Query("3M", description="Daily comparison range: 1M, 3M, 1Y, MAX"),
+    period: Period = Query("3M", description="Comparison range, e.g. 1D, 1W, 1M, 6M, YTD, 5Y, MAX"),
     base_currency: str = Query(
         DEFAULT_BASE_CURRENCY,
         description="Investor base currency for FX conversion before rebasing (used when perspective=base)",

@@ -219,8 +219,21 @@ PERIOD_CONFIG: dict[str, dict[str, str]] = {
     "1W": {"period": "5d", "interval": "1h"},
     "1M": {"period": "1mo", "interval": "1d"},
     "3M": {"period": "3mo", "interval": "1d"},
+    "6M": {"period": "6mo", "interval": "1d"},
+    "YTD": {"period": "ytd", "interval": "1d"},
     "1Y": {"period": "1y", "interval": "1d"},
+    "5Y": {"period": "5y", "interval": "1d"},
     "MAX": {"period": "max", "interval": "1d"},
+}
+
+# Ranges built from intraday bars: their timestamps keep the time of day
+INTRADAY_PERIODS: tuple[str, ...] = ("1D", "1W")
+
+# FX for intraday comparisons is fetched over a wider window, so markets that traded
+# before the FX window starts (e.g. Tokyo's morning) still have a rate to convert with
+FX_INTRADAY_CONFIG: dict[str, dict[str, str]] = {
+    "1D": {"period": "5d", "interval": "5m"},
+    "1W": {"period": "1mo", "interval": "1h"},
 }
 
 DEFAULT_PERIOD = "1M"
@@ -234,8 +247,8 @@ HISTORY_CACHE_SECONDS = 60
 # Comparison chart: base-currency performance after FX conversion + rebase to 100
 DEFAULT_BASE_CURRENCY = "USD"
 BASE_CURRENCIES: tuple[str, ...] = ("USD", "AUD", "EUR", "GBP", "JPY", "HKD")
-# Daily intervals only for FX alignment (skip 1D/1W intraday for v1)
-COMPARISON_PERIODS: tuple[str, ...] = ("1M", "3M", "1Y", "MAX")
+# Every chart range can be compared; 1D and 1W align FX on intraday timestamps
+COMPARISON_PERIODS: tuple[str, ...] = tuple(PERIOD_CONFIG)
 COMPARISON_CACHE_SECONDS = 120
 # Return perspectives the compare endpoint accepts (see models.Perspective)
 COMPARISON_PERSPECTIVES: tuple[str, ...] = ("local", "base")
