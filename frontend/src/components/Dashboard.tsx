@@ -264,7 +264,7 @@ export function Dashboard() {
           </p>
           <h1 className="mt-1 text-3xl font-semibold text-zinc-50">Global Market Dashboard</h1>
           <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-            Delayed last quotes for indices, sector and cross-asset ETFs, and large-cap stocks. Session status uses regular
+            Delayed last quotes for indices, sector and cross-asset ETFs, commodity futures, AI and robotics companies, and large-cap stocks. Session status uses regular
             exchange hours and does not include public holidays. Quotes auto-refresh every{" "}
             {MARKET_POLL_SECONDS}s.
           </p>
