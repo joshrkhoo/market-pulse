@@ -28,8 +28,9 @@ and the Local vs base-currency return perspective).
 
 ## Analytics (next)
 
-- **Volatility forecaster** — offline `research/` pipeline: parquet price cache, walk-forward
-  validation, naive / HAR / GARCH baselines, then ridge and LightGBM. Surface realised vs
+- ~~**Data foundation**~~ — done: `research/data.py` (Parquet price store) and
+  `research/splits.py` (walk-forward with purge gap). See `research/README.md`.
+- **Volatility forecaster** — naive / HAR / GARCH baselines, then ridge and LightGBM. Surface realised vs
   forecast volatility per market in the table.
 - **Regime detector** — rolling PCA on the sector ETFs (PC1 variance share), Mahalanobis
   turbulence, clustered into regimes; show the current regime as a header badge.

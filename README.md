@@ -79,6 +79,60 @@ and the dollar use US-listed ETFs rather than futures so regular-session status 
 The sector and cross-asset groups double as the cross-section for planned PCA / regime /
 volatility work.
 
+## Research pipeline
+
+The `research/` package is the offline modelling side of the project: volatility
+forecasting, regime detection and (later) return ranking. Models are fitted offline and
+only their results are served, so nothing heavy runs inside an API request.
+
+It is built on two foundation pieces:
+
+### Price store: `research/data.py`
+
+**What:** a local Parquet copy of daily OHLCV for all 57 dashboard tickers, about 520k rows
+going back to 1928 for the S&P 500.
+
+**Why:** research reruns experiments constantly. Fetching from Yahoo each time is slow
+and rate-limited, and the data isn't stable, because Yahoo revises past adjusted prices.
+A fixed local snapshot makes results reproducible, so if a score changes, the code
+changed and not the data.
+
+**How:**
+- The first run downloads full history. Later runs fetch only the last couple of weeks
+  and merge them in, so a nightly update takes seconds.
+- Overlapping days are compared. If Yahoo has re-adjusted a ticker's history (a new
+  dividend or split), that ticker is re-downloaded in full so old and new prices are on
+  the same scale.
+- Today's possibly unfinished bar is dropped, and writes are atomic.
+- A quality report flags duplicates, bad prices, gaps, zero volume and large moves
+  without changing anything.
+- `log_returns()` computes each ticker's returns over **its own** trading days, so a
+  Hong Kong holiday doesn't distort US returns. Missing days stay `NaN`, never 0.
+
+### Walk-forward splitter: `research/splits.py`
+
+**What:** train/test splits for time series. Each fold trains on the past and tests on
+the next calendar year, then rolls forward.
+
+**Why:** a random split, the ML-course default, lets the model train on the future and
+"predict" the past. That's look-ahead bias, the most common way financial backtests lie.
+
+**How:**
+- Expanding windows (all history) or rolling windows (last N years).
+- A **purge gap** equal to the target horizon is removed from the end of each training
+  set. A 5-day-ahead target needs `gap=5`, because the label on the last training day
+  is built from days inside the test year.
+- `assert_no_leakage()` checks every fold, and the test suite proves the properties.
+
+```bash
+pip install -r research/requirements.txt
+python -m research.data update     # ~20 s first run, seconds afterwards
+python -m research.data check      # quality report
+pytest research/tests/
+```
+
+Full explanation, design decisions and usage: **[research/README.md](research/README.md)**.
+
 ## Project structure
 
 ```text
@@ -96,6 +150,11 @@ market-pulse/
 │       ├── rebase.py           # Rebase a series to 100 + window return
 │       └── comparison.py       # Orchestrates compare: native → FX → rebase
 ├── frontend/             # Next.js dashboard
+├── research/             # Offline modelling (not deployed)
+│   ├── data.py           # Parquet price store: incremental updates, quality checks, log returns
+│   ├── splits.py         # Walk-forward splits with purge gap + leakage check
+│   ├── tests/            # Offline tests (fake downloader, synthetic dates)
+│   └── README.md         # How and why it works
 ├── scripts/              # CLI utilities
 ├── ROADMAP.md            # Deferred features / backlog
 └── visualisation.py      # Early yfinance + matplotlib experiment
@@ -181,7 +240,8 @@ Responses are cached in-memory with short TTLs so the UI can poll without hammer
 ## Tests
 
 ```bash
-pytest backend/tests/
+pytest backend/tests/      # API
+pytest research/tests/     # research pipeline (offline)
 ```
 
 Covers FX inversion, alignment of FX to trading dates, missing-date handling, rebasing, and the
