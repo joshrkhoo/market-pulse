@@ -25,3 +25,5 @@ out/
 
 # Research price store (regenerate with: python -m research.data update)
 research/data/
+# Per-day experiment output (large; regenerate with: python -m research.volatility run)
+research/results/**/predictions.csv
