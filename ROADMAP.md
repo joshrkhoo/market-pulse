@@ -30,11 +30,14 @@ and the Local vs base-currency return perspective).
 
 - ~~**Data foundation**~~ — done: `research/data.py` (Parquet price store) and
   `research/splits.py` (walk-forward with purge gap). See `research/README.md`.
-- **Volatility forecaster** — naive / HAR / GARCH baselines, then ridge and LightGBM. Surface realised vs
-  forecast volatility per market in the table.
+- ~~**Volatility forecaster**~~ — done: six models walk-forward tested on the S&P 500 (Ridge
+  −18% QLIKE vs HAR, 20/21 years), live Ridge forecasts in the table, refreshed nightly by a
+  GitHub Action.
 - **Regime detector** — rolling PCA on the sector ETFs (PC1 variance share), Mahalanobis
   turbulence, clustered into regimes; show the current regime as a header badge.
 - Compute these offline / nightly and serve results; keep model fitting out of the request path.
+- Per-region implied vol (VSTOXX, VXJ) for non-US volatility forecasts; feed regime labels
+  into the volatility model.
 - **DB setup for market config** — move the instrument catalog (today the hard-coded tuples in
   `config.py`) into a database so instruments can be added/edited without a code change or
   redeploy. Stores catalog/metadata only; live quotes still come from Yahoo each poll, so no

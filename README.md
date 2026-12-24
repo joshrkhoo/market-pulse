@@ -57,6 +57,7 @@ What the UI shows today:
 - **Overview table** for each ticker: market name, region, open/closed badge, **Current** (level for indexes, price for stocks), **Open**, **Close**, **Daily %**, and last **Updated** time
 - **Session status** from regular exchange hours (e.g. `Closed · Opens Fri 09:30`) — lunch breaks count as closed; public holidays are not modelled
 - **Automatic refreshing** every **75 seconds**, with **Updated just now / Xs ago** and **Next refresh in Ns** next to the manual **Refresh** button
+- **Volatility column**: each market's past-month realised volatility and a model forecast for next week (↗ rising / ↘ falling), refreshed every weekday by the research pipeline
 - **Historical line chart** with ranges `1D`, `1W`, `1M`, `3M`, `1Y`, `MAX` (native prices/levels)
 - **Compare mode**: tick markets in the table (up to **6**) to plot them on one chart, rebased to 100. Clicking a row still opens its single-asset chart; the checkbox is separate
 - **Return perspective** for the compare chart: **Local** rebases each market in its own currency (no FX), or pick a base currency (default **USD**) to convert via FX first. Shows **local return** vs **base-currency return** for the window
@@ -85,7 +86,9 @@ The `research/` package is the offline modelling side of the project: volatility
 forecasting, regime detection and (later) return ranking. Models are fitted offline and
 only their results are served, so nothing heavy runs inside an API request.
 
-It is built on two foundation pieces:
+It has two foundation pieces (a price store and a walk-forward splitter) and the first
+model built on them, a **next-week volatility forecaster** that powers the dashboard's
+Volatility column.
 
 ### Price store: `research/data.py`
 
@@ -131,7 +134,42 @@ python -m research.data check      # quality report
 pytest research/tests/
 ```
 
-Full explanation, design decisions and usage: **[research/README.md](research/README.md)**.
+### Volatility forecaster
+
+**What:** predicts each market's volatility for the next 5 trading days. Six models are
+compared: Naive, HAR, HAR-log, GARCH(1,1), Ridge and LightGBM.
+
+**Why volatility:** price direction is close to a coin flip, but volatility clusters, so
+it is genuinely forecastable. It is also directly useful for risk and position sizing.
+
+**How:** 12 features known at the close (realised variance over 1/5/22 days, high–low
+range variance, VIX, recent returns, volume), log targets with a bias correction, and
+walk-forward testing over **21 years (2006–2026)** scored with QLIKE.
+
+**Result (S&P 500, out of sample):**
+
+| model | QLIKE vs HAR benchmark | years beating HAR |
+|---|---|---|
+| **Ridge** | **−18.3%** (significant, p < 0.0001) | **20 / 21** |
+| LightGBM | −14.0% | 16 / 21 |
+| GARCH(1,1) | +0.1% (a tie) | 10 / 21 |
+
+The linear model wins. LightGBM fails in 2008–09 because trees can't forecast
+volatility above anything seen in training.
+
+<p align="center"><img src="research/results/GSPC/forecast_2020.png" alt="Volatility forecasts through the 2020 crash" width="860"></p>
+
+**On the dashboard:** a GitHub Action runs every weekday after the US close. It
+downloads prices, runs the tests, fits Ridge for each ticker and commits the forecasts.
+The API serves them from that file at `/api/volatility`, so no model ever runs inside a
+request.
+
+```bash
+python -m research.volatility run       # rerun the S&P 500 experiment (~1 min)
+python -m research.volatility export    # refresh the live forecasts
+```
+
+Full explanation, design decisions, results and limitations: **[research/README.md](research/README.md)**.
 
 ## Project structure
 
@@ -142,20 +180,29 @@ market-pulse/
 │   ├── config.py         # Instruments, periods, currencies, cache TTLs
 │   ├── models.py         # Pydantic request/response models
 │   ├── cache.py          # Tiny in-memory TTL cache
+│   ├── data/volatility.json    # Forecasts written by the nightly workflow
 │   └── services/
 │       ├── yfinance_client.py  # Snapshots + history from Yahoo
 │       ├── market_hours.py     # Open/closed from regular session hours
 │       ├── fx.py               # Fetch + cache FX rate series
 │       ├── currency_convert.py # Align FX to trading dates, convert to base
 │       ├── rebase.py           # Rebase a series to 100 + window return
-│       └── comparison.py       # Orchestrates compare: native → FX → rebase
+│       ├── comparison.py       # Orchestrates compare: native → FX → rebase
+│       └── volatility.py       # Serves precomputed volatility forecasts
 ├── frontend/             # Next.js dashboard
 ├── research/             # Offline modelling (not deployed)
 │   ├── data.py           # Parquet price store: incremental updates, quality checks, log returns
 │   ├── splits.py         # Walk-forward splits with purge gap + leakage check
-│   ├── tests/            # Offline tests (fake downloader, synthetic dates)
+│   ├── features.py       # Volatility target + features (HAR, Parkinson, VIX, returns, volume)
+│   ├── models.py         # Naive, HAR, HAR-log, GARCH, Ridge, LightGBM
+│   ├── metrics.py        # QLIKE, vol-point RMSE, Diebold-Mariano
+│   ├── evaluate.py       # Walk-forward runner + score tables
+│   ├── volatility.py     # CLI: run experiment / export live forecasts
+│   ├── results/          # Committed experiment tables and plots
+│   ├── tests/            # Offline tests (fake downloader, simulated GARCH data)
 │   └── README.md         # How and why it works
 ├── scripts/              # CLI utilities
+├── .github/workflows/    # Nightly volatility forecast refresh
 ├── ROADMAP.md            # Deferred features / backlog
 └── visualisation.py      # Early yfinance + matplotlib experiment
 ```
@@ -200,6 +247,7 @@ Live dashboard: [https://market-pulse.joshrkhoo.com/](https://market-pulse.joshr
 | `GET` | `/api/markets/snapshot?symbol=^GSPC` | Current quote for one ticker |
 | `GET` | `/api/markets/history?symbol=^GSPC&period=1M` | Historical close series (native currency) |
 | `GET` | `/api/markets/compare?period=3M&perspective=base&base_currency=USD&symbols=^GSPC,^HSI` | Rebase each symbol to 100 (`perspective=local` per-currency, or `base` after FX) |
+| `GET` | `/api/volatility` | Next-week volatility forecasts per ticker (precomputed nightly; see Research pipeline) |
 
 Supported single-asset chart periods: `1D`, `1W`, `1M`, `3M`, `1Y`, `MAX`.  
 Comparison periods (daily): `1M`, `3M`, `1Y`, `MAX`. Perspectives: `local`, `base`. Base currencies: `USD`, `AUD`, `EUR`, `GBP`, `JPY`, `HKD`.  
