@@ -25,8 +25,10 @@ from backend.app.models import (
     MarketSnapshot,
     MarketsResponse,
     Period,
+    VolatilityResponse,
 )
 from backend.app.services.comparison import build_comparison
+from backend.app.services.volatility import load_volatility
 from backend.app.services.yfinance_client import fetch_all_snapshots, fetch_history, fetch_snapshot
 
 # Create the FastAPI app
@@ -197,4 +199,13 @@ def get_market_comparison(
         period=period, base_currency=base, symbols=symbol_list, perspective=view
     )
     _comparison_cache.set(cache_key, response)
+    return response
+
+
+# Next-week volatility forecasts, precomputed by the research pipeline (see research/README.md)
+@app.get("/api/volatility", response_model=VolatilityResponse)
+def get_volatility() -> VolatilityResponse:
+    response = load_volatility()
+    if response is None:
+        raise HTTPException(status_code=404, detail="No volatility forecasts have been exported yet")
     return response

@@ -131,3 +131,24 @@ class ComparisonResponse(BaseModel):
     series: list[ComparisonSeries]
     fetched_at: datetime
     error: str | None = None
+
+
+"""
+Next-week volatility forecast for one ticker, produced offline by the research pipeline.
+Volatilities are annualised decimals (0.18 = 18%).
+"""
+class VolatilityForecast(BaseModel):
+    as_of: str = Field(..., description="Last trading day the forecast uses (YYYY-MM-DD)")
+    realised_vol_1w: float = Field(..., description="Annualised realised volatility over the last 5 days")
+    realised_vol_1m: float = Field(..., description="Annualised realised volatility over the last 22 days")
+    forecast_vol_1w: float = Field(..., description="Annualised volatility forecast for the next 5 days")
+
+
+"""
+All published volatility forecasts, keyed by Yahoo symbol
+"""
+class VolatilityResponse(BaseModel):
+    generated_at: datetime
+    model: str
+    horizon_days: int
+    markets: dict[str, VolatilityForecast]
