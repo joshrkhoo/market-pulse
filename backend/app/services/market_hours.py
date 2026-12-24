@@ -1,4 +1,4 @@
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from backend.app.config import Instrument
@@ -7,36 +7,30 @@ WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
 """
-True if local_time falls inside one of the regular sessions (end time is exclusive)
+Concrete open/close datetimes for one trading day (a weekday).
+A session whose end is at or before its start runs overnight: it opens the evening
+before the trading day and closes on it (e.g. futures open Sunday 18:00 for Monday).
 """
-def _in_session(local_time: time, sessions: tuple[tuple[time, time], ...]) -> bool:
-    return any(start <= local_time < end for start, end in sessions)
-
-
-"""
-The close time of the session that currently contains local_time, if any
-"""
-def _session_end(local_time: time, sessions: tuple[tuple[time, time], ...]) -> time | None:
+def _trading_day_intervals(
+    day: date, sessions: tuple[tuple[time, time], ...], tz: ZoneInfo
+) -> list[tuple[datetime, datetime]]:
+    intervals = []
     for start, end in sessions:
-        if start <= local_time < end:
-            return end
-    return None
+        start_day = day - timedelta(days=1) if end <= start else day
+        intervals.append((datetime.combine(start_day, start, tzinfo=tz), datetime.combine(day, end, tzinfo=tz)))
+    return intervals
 
 
 """
-The next weekday session open after local_now, including later the same day (e.g. after lunch)
+Every session interval for trading days from yesterday to a week ahead, in time order
 """
-def _next_open_local(local_now: datetime, sessions: tuple[tuple[time, time], ...]) -> datetime:
-    candidates: list[datetime] = []
-    for day_offset in range(0, 8):
+def _upcoming_intervals(local_now: datetime, sessions: tuple[tuple[time, time], ...]) -> list[tuple[datetime, datetime]]:
+    intervals = []
+    for day_offset in range(-1, 9):
         day = (local_now + timedelta(days=day_offset)).date()
-        if day.weekday() >= 5:
-            continue
-        for start, _end in sessions:
-            candidate = datetime.combine(day, start, tzinfo=local_now.tzinfo)
-            if candidate > local_now:
-                candidates.append(candidate)
-    return min(candidates) if candidates else local_now + timedelta(days=1)
+        if day.weekday() < 5:
+            intervals.extend(_trading_day_intervals(day, sessions, local_now.tzinfo))
+    return sorted(intervals)
 
 
 """
@@ -48,16 +42,15 @@ def get_session(instrument: Instrument, now: datetime | None = None) -> tuple[bo
     if now_utc.tzinfo is None:
         now_utc = now_utc.replace(tzinfo=timezone.utc)
     local = now_utc.astimezone(ZoneInfo(instrument.timezone))
-    is_open = local.weekday() < 5 and _in_session(local.time(), instrument.sessions)
+    intervals = _upcoming_intervals(local, instrument.sessions)
 
-    if is_open:
-        end = _session_end(local.time(), instrument.sessions)
-        note = f"Closes {end.strftime('%H:%M')}" if end else "Open"
-        return True, note
+    # End time is exclusive
+    for start, end in intervals:
+        if start <= local < end:
+            return True, f"Closes {end.strftime('%H:%M')}"
 
-    nxt = _next_open_local(local, instrument.sessions)
+    upcoming = [start for start, _end in intervals if start > local]
+    nxt = upcoming[0] if upcoming else local + timedelta(days=1)
     if nxt.date() == local.date():
-        note = f"Opens {nxt.strftime('%H:%M')}"
-    else:
-        note = f"Opens {WEEKDAYS[nxt.weekday()]} {nxt.strftime('%H:%M')}"
-    return False, note
+        return False, f"Opens {nxt.strftime('%H:%M')}"
+    return False, f"Opens {WEEKDAYS[nxt.weekday()]} {nxt.strftime('%H:%M')}"
