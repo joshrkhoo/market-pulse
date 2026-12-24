@@ -180,3 +180,21 @@ export const MARKET_POLL_MS = 75_000;
 
 /** Seconds between automatic snapshot refreshes */
 export const MARKET_POLL_SECONDS = MARKET_POLL_MS / 1000;
+
+/**
+ * Next-week volatility forecast for one ticker (annualised decimals, 0.18 = 18%).
+ * Produced offline by the research pipeline; see research/README.md.
+ */
+export interface VolatilityForecast {
+  as_of: string;
+  realised_vol_1w: number;
+  realised_vol_1m: number;
+  forecast_vol_1w: number;
+}
+
+export interface VolatilityResponse {
+  generated_at: string;
+  model: string;
+  horizon_days: number;
+  markets: Record<string, VolatilityForecast>;
+}

@@ -70,3 +70,11 @@ export function formatUpdatedAgo(secondsAgo: number): string {
   const hours = Math.floor(minutes / 60);
   return `${hours}h ago`;
 }
+
+/**
+ * Format an annualised volatility decimal as a percentage, e.g. 0.183 -> "18.3%"
+ */
+export function formatVol(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  return `${(value * 100).toFixed(1)}%`;
+}

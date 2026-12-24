@@ -5,6 +5,7 @@ import type {
   MarketsResponse,
   Period,
   Perspective,
+  VolatilityResponse,
 } from "@/types/market";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -59,4 +60,11 @@ export function getMarketComparison(
     params.set("symbols", symbols.join(","));
   }
   return fetchJson<ComparisonResponse>(`${API_BASE}/api/markets/compare?${params}`);
+}
+
+/**
+ * Calls /api/volatility for the precomputed next-week volatility forecasts
+ */
+export function getVolatility(): Promise<VolatilityResponse> {
+  return fetchJson<VolatilityResponse>(`${API_BASE}/api/volatility`);
 }

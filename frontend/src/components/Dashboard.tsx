@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getMarketComparison, getMarketHistory, getMarkets } from "@/lib/api";
+import { getMarketComparison, getMarketHistory, getMarkets, getVolatility } from "@/lib/api";
 import { formatTimestamp, formatUpdatedAgo, quoteNoun } from "@/lib/format";
 import type {
   CategoryFilter as CategoryFilterValue,
@@ -11,6 +11,7 @@ import type {
   MarketHistoryResponse,
   MarketSnapshot,
   Period,
+  VolatilityResponse,
 } from "@/types/market";
 import {
   COMPARISON_PERIODS,
@@ -36,6 +37,8 @@ export function Dashboard() {
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
   const [marketsLoading, setMarketsLoading] = useState(true);
   const [marketsError, setMarketsError] = useState<string | null>(null);
+  // Forecasts change once a day, so they're fetched once on load and not polled
+  const [volatility, setVolatility] = useState<VolatilityResponse | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilterValue>(DEFAULT_CATEGORY_FILTER);
 
   const [selectedSymbol, setSelectedSymbol] = useState(DEFAULT_SYMBOL);
@@ -154,6 +157,13 @@ export function Dashboard() {
   useEffect(() => {
     void loadMarkets();
   }, [loadMarkets]);
+
+  useEffect(() => {
+    // Optional feature: if forecasts are unavailable the column just shows dashes
+    getVolatility()
+      .then(setVolatility)
+      .catch(() => setVolatility(null));
+  }, []);
 
   useEffect(() => {
     void loadHistory(selectedSymbol, period);
@@ -296,7 +306,15 @@ export function Dashboard() {
             onSelect={setSelectedSymbol}
             compareSymbols={compareSymbols}
             onToggleCompare={toggleCompare}
+            volatility={volatility?.markets ?? {}}
           />
+          {volatility && (
+            <p className="text-xs text-zinc-500">
+              Volatility is annualised: the past month&apos;s realised level, then a {volatility.model}{" "}
+              model&apos;s forecast for the next {volatility.horizon_days} trading days (↗ expected to rise,
+              ↘ to fall). Forecasts are refreshed daily after the US close; hover a value for details.
+            </p>
+          )}
         </section>
       )}
 

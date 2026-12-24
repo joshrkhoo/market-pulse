@@ -1,8 +1,15 @@
 "use client";
 
-import type { MarketSnapshot } from "@/types/market";
+import type { MarketSnapshot, VolatilityForecast } from "@/types/market";
 import { MAX_COMPARISON_SYMBOLS } from "@/types/market";
-import { formatLevel, formatReturn, formatTimestamp, quoteNoun, returnColor } from "@/lib/format";
+import {
+  formatLevel,
+  formatReturn,
+  formatTimestamp,
+  formatVol,
+  quoteNoun,
+  returnColor,
+} from "@/lib/format";
 
 interface MarketTableProps {
   markets: MarketSnapshot[];
@@ -12,6 +19,30 @@ interface MarketTableProps {
   /** Symbols ticked for the multi-asset comparison chart */
   compareSymbols: string[];
   onToggleCompare: (symbol: string) => void;
+  /** Precomputed next-week volatility forecasts keyed by symbol (may be empty) */
+  volatility: Record<string, VolatilityForecast>;
+}
+
+/**
+ * Past-month realised volatility and the model's forecast for next week.
+ * The arrow shows whether the model expects things to get calmer or wilder.
+ */
+function VolatilityCell({ forecast }: { forecast: VolatilityForecast | undefined }) {
+  if (!forecast) {
+    return <span className="text-zinc-600">—</span>;
+  }
+  const rising = forecast.forecast_vol_1w > forecast.realised_vol_1m;
+  return (
+    <span
+      title={`Past month ${formatVol(forecast.realised_vol_1m)} · past week ${formatVol(
+        forecast.realised_vol_1w,
+      )} · forecast for next week ${formatVol(forecast.forecast_vol_1w)} (data to ${forecast.as_of})`}
+    >
+      <span className="text-zinc-400">{formatVol(forecast.realised_vol_1m)}</span>
+      <span className={`mx-1 ${rising ? "text-amber-400" : "text-sky-400"}`}>{rising ? "↗" : "↘"}</span>
+      <span className="text-zinc-100">{formatVol(forecast.forecast_vol_1w)}</span>
+    </span>
+  );
 }
 
 /**
@@ -44,12 +75,13 @@ export function MarketTable({
   onSelect,
   compareSymbols,
   onToggleCompare,
+  volatility,
 }: MarketTableProps) {
   // At the cap, only already-ticked rows stay interactive
   const capReached = compareSymbols.length >= MAX_COMPARISON_SYMBOLS;
   return (
     <div className="overflow-x-auto overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/60">
-      <table className="w-full min-w-[760px] text-left text-sm">
+      <table className="w-full min-w-[880px] text-left text-sm">
         <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase tracking-wide text-zinc-400">
           <tr>
             <th className="px-4 py-3 font-medium">Compare</th>
@@ -58,6 +90,15 @@ export function MarketTable({
             <th className="px-4 py-3 font-medium text-right">Open</th>
             <th className="px-4 py-3 font-medium text-right">Close</th>
             <th className="px-4 py-3 font-medium text-right">Daily</th>
+            <th
+              className="px-4 py-3 font-medium text-right"
+              title="Annualised volatility: realised over the past month → model forecast for next week"
+            >
+              Volatility
+              <div className="whitespace-nowrap text-[10px] font-normal normal-case tracking-normal text-zinc-500">
+                past month → next week
+              </div>
+            </th>
             <th className="hidden px-4 py-3 font-medium text-right md:table-cell">Updated</th>
           </tr>
         </thead>
@@ -120,6 +161,9 @@ export function MarketTable({
                 </td>
                 <td className={`px-4 py-3 text-right font-mono ${returnColor(market.daily_return_pct)}`}>
                   {formatReturn(market.daily_return_pct)}
+                </td>
+                <td className="px-4 py-3 text-right font-mono text-sm">
+                  <VolatilityCell forecast={volatility[market.symbol]} />
                 </td>
                 <td className="hidden px-4 py-3 text-right text-xs text-zinc-500 md:table-cell">
                   {formatTimestamp(market.updated_at)}
