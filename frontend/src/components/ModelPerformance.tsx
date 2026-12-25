@@ -148,8 +148,10 @@ export function ModelPerformance({ backtest }: { backtest: BacktestResponse | nu
           How accurate are the forecasts?
         </PanelTitle>
         <p className="max-w-2xl text-xs leading-relaxed text-ink-faint">
-          Six models were tested on {backtest.forecasts.toLocaleString()} weekly-volatility forecasts. Every
-          year was predicted using only data from before it, and {live} was the best, so it runs the live forecasts.
+          Six models were tested on {backtest.forecasts.toLocaleString()} weekly-volatility forecasts for the{" "}
+          {backtest.name}, the market with the longest clean history. Every year was predicted using only data from
+          before it. {live} won, so the same {live} model now runs for every market on the dashboard, fitted
+          separately on each one&apos;s own history.
         </p>
       </div>
 

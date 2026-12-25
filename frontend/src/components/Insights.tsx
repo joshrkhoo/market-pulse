@@ -57,6 +57,12 @@ export function VolatilityOutlook({
   return (
     <Panel className="p-4" delay={120}>
       <PanelTitle aside={aside}>Volatility outlook</PanelTitle>
+      {market && (
+        <p key={market.symbol} className="animate-fade-up mt-1 text-xs leading-relaxed text-ink-soft">
+          How much <span className="font-medium text-ink">{market.name}</span> is expected to swing over the next{" "}
+          {horizonDays ?? 5} trading days.
+        </p>
+      )}
 
       <div className="mt-3 flex items-end justify-between gap-3">
         <div>
@@ -64,11 +70,12 @@ export function VolatilityOutlook({
           <div className="text-[11px] text-ink-faint">annualised forecast</div>
         </div>
         <span
+          title={`Forecast is ${change > 0 ? "+" : ""}${change.toFixed(0)}% vs the past month's volatility`}
           className={`mb-1 rounded-md px-2 py-1 text-[11px] font-medium ${
             rising ? "bg-amber-400/10 text-amber-300" : "bg-sky-400/10 text-sky-300"
           }`}
         >
-          {rising ? "↗ Choppier" : "↘ Calmer"} · {change > 0 ? "+" : ""}{change.toFixed(0)}%
+          {rising ? "↗ Choppier" : "↘ Calmer"} than past month
         </span>
       </div>
 
@@ -98,7 +105,8 @@ export function VolatilityOutlook({
         </div>
       </div>
       <p className="mt-3 text-[11px] leading-relaxed text-ink-faint">
-        The size of swings expected, not their direction. Data to {forecast.as_of}, refreshed nightly.{" "}
+        This is the size of swings, not their direction. Every market gets its own forecast from a model fitted
+        on its own price history, refreshed nightly (data to {forecast.as_of}).{" "}
         <a href="#accuracy" className="text-ink-soft underline decoration-line-strong underline-offset-2 transition-colors hover:text-ink">
           How accurate is this?
         </a>
