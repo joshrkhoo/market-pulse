@@ -254,6 +254,7 @@ and pricing options, and it is the first model that ships to the dashboard.
 python -m research.volatility run                # S&P 500 experiment (~1 min) -> research/results/GSPC/
 python -m research.volatility run --symbol XLK   # any ticker in the store
 python -m research.volatility export             # live forecasts -> backend/app/data/volatility.json
+python -m research.volatility export-backtest    # saved results -> backend/app/data/backtest.json (site accuracy panel)
 ```
 
 ### The target

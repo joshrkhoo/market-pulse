@@ -1,12 +1,12 @@
 # Roadmap / backlog
 
 Features intentionally deferred. Stage 1 of the compare feature is already implemented
-(click-for-detail, checkbox-for-compare, compare tray, 6-asset cap, stable colors,
+(click-for-detail, + to compare, chip legend, 6-asset cap, stable colors,
 and the Local vs base-currency return perspective).
 
 ## Compare feature — later stages
 
-- **Search / filter** for the market list (find markets quickly as the universe grows).
+- ~~**Search / filter**~~ for the market list — done: watchlist search (`/`) plus category chips.
   - **Search-and-add** — add instruments to the dashboard directly from the search feature,
     not just filter the existing list. Needs durable storage for the added set (see DB below),
     and a source for each new instrument's metadata (name, currency, timezone, sessions, kind).
