@@ -142,6 +142,30 @@ export function colorForSymbol(symbol: string, fallbackIndex = 0): string {
 }
 
 /**
+ * Colors for a compare set: fixed colors first, then unused palette colors in order,
+ * so two compared markets never share a color and each keeps it across the UI
+ */
+export function compareColors(symbols: string[]): Record<string, string> {
+  const colors: Record<string, string> = {};
+  const used = new Set<string>();
+  for (const symbol of symbols) {
+    if (SYMBOL_COLORS[symbol]) {
+      colors[symbol] = SYMBOL_COLORS[symbol];
+      used.add(SYMBOL_COLORS[symbol]);
+    }
+  }
+  const free = FALLBACK_COLORS.filter((color) => !used.has(color));
+  let next = 0;
+  for (const symbol of symbols) {
+    if (!colors[symbol]) {
+      colors[symbol] = free[next % free.length] ?? FALLBACK_COLORS[0];
+      next += 1;
+    }
+  }
+  return colors;
+}
+
+/**
  * One rebased point on the multi-asset comparison chart
  */
 export interface ComparisonPoint {
