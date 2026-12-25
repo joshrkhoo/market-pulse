@@ -1,26 +1,120 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Terminal palette: near-black canvas, slightly lifted panels, hairline borders */
+  --color-canvas: #08080a;
+  --color-panel: #0f0f12;
+  --color-raised: #16161a;
+  --color-line: #1f1f24;
+  --color-line-strong: #2a2a31;
+  --color-ink: #f4f4f5;
+  --color-ink-soft: #a1a1aa;
+  --color-ink-faint: #63636e;
+  --color-up: #22c55e;
+  --color-down: #f43f5e;
+  --color-accent: #22c55e;
+
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-flash-up: flash-up 1.2s ease-out;
+  --animate-flash-down: flash-down 1.2s ease-out;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-tape: tape 90s linear infinite;
+  --animate-live: live 2s ease-out infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
+@keyframes flash-up {
+  0% {
+    background-color: rgb(34 197 94 / 0.28);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes flash-down {
+  0% {
+    background-color: rgb(244 63 94 / 0.28);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes tape {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes live {
+  0% {
+    box-shadow: 0 0 0 0 rgb(34 197 94 / 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgb(34 197 94 / 0);
+  }
+}
+
+html {
+  color-scheme: dark;
+}
+
 body {
-  background: #09090b;
-  color: #fafafa;
+  background: var(--color-canvas);
+  color: var(--color-ink);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Quiet scrollbars so long lists don't add visual noise */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a31 transparent;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #16161a 25%, #1f1f24 50%, #16161a 75%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* Pause the ticker tape while reading it */
+.tape:hover .tape-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
