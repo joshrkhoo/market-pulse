@@ -1,0 +1,272 @@
+"use client";
+
+import { useState } from "react";
+
+import type { CategoryFilter, MarketSnapshot, VolatilityForecast } from "@/types/market";
+import { CATEGORY_FILTERS } from "@/types/market";
+import { formatReturn, formatVol } from "@/lib/format";
+
+import { Panel, PanelTitle, Segmented, Skeleton } from "./ui";
+
+/**
+ * The selected market's volatility: past month and week vs the model's next-week forecast,
+ * plus what that means as a typical move. Bars ease to their new length when the market changes.
+ */
+export function VolatilityOutlook({
+  market,
+  forecast,
+  model,
+  horizonDays,
+}: {
+  market: MarketSnapshot | undefined;
+  forecast: VolatilityForecast | undefined;
+  model: string | undefined;
+  horizonDays: number | undefined;
+}) {
+  const aside = model ? (
+    <span className="text-[11px] text-ink-faint">
+      {model} · next {horizonDays ?? 5} days
+    </span>
+  ) : null;
+
+  if (!forecast) {
+    return (
+      <Panel className="p-4" delay={120}>
+        <PanelTitle aside={aside}>Volatility outlook</PanelTitle>
+        <p className="mt-3 text-sm text-ink-faint">
+          {market
+            ? `No forecast for ${market.name}: it needs three years of history and isn't a volatility index itself.`
+            : "Loading…"}
+        </p>
+      </Panel>
+    );
+  }
+
+  const rows = [
+    { label: "Past month", value: forecast.realised_vol_1m, color: "bg-ink-faint" },
+    { label: "Past week", value: forecast.realised_vol_1w, color: "bg-ink-soft" },
+    { label: "Next week", value: forecast.forecast_vol_1w, color: "bg-ink" },
+  ];
+  const max = Math.max(...rows.map((row) => row.value)) || 1;
+  const rising = forecast.forecast_vol_1w > forecast.realised_vol_1m;
+  const change = ((forecast.forecast_vol_1w - forecast.realised_vol_1m) / forecast.realised_vol_1m) * 100;
+  // Annual vol → typical weekly / daily move: divide by √52 and √252
+  const weekly = (forecast.forecast_vol_1w / Math.sqrt(52)) * 100;
+  const daily = (forecast.forecast_vol_1w / Math.sqrt(252)) * 100;
+
+  return (
+    <Panel className="p-4" delay={120}>
+      <PanelTitle aside={aside}>Volatility outlook</PanelTitle>
+
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <div>
+          <div className="text-3xl font-semibold tracking-tight tabular-nums">{formatVol(forecast.forecast_vol_1w)}</div>
+          <div className="text-[11px] text-ink-faint">annualised forecast</div>
+        </div>
+        <span
+          className={`mb-1 rounded-md px-2 py-1 text-[11px] font-medium ${
+            rising ? "bg-amber-400/10 text-amber-300" : "bg-sky-400/10 text-sky-300"
+          }`}
+        >
+          {rising ? "↗ Choppier" : "↘ Calmer"} · {change > 0 ? "+" : ""}{change.toFixed(0)}%
+        </span>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-2.5">
+        {rows.map((row) => (
+          <div key={row.label} className="grid grid-cols-[72px_1fr_48px] items-center gap-2 text-xs">
+            <span className="text-ink-faint">{row.label}</span>
+            <div className="h-1.5 overflow-hidden rounded-full bg-raised">
+              <div
+                className={`h-full rounded-full ${row.color} transition-[width] duration-700 ease-out`}
+                style={{ width: `${(row.value / max) * 100}%` }}
+              />
+            </div>
+            <span className="text-right tabular-nums text-ink-soft">{formatVol(row.value)}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="rounded-lg border border-line bg-canvas px-3 py-2">
+          <div className="text-[11px] text-ink-faint">Typical week</div>
+          <div className="text-sm tabular-nums">±{weekly.toFixed(1)}%</div>
+        </div>
+        <div className="rounded-lg border border-line bg-canvas px-3 py-2">
+          <div className="text-[11px] text-ink-faint">Typical day</div>
+          <div className="text-sm tabular-nums">±{daily.toFixed(2)}%</div>
+        </div>
+      </div>
+      <p className="mt-3 text-[11px] leading-relaxed text-ink-faint">
+        The size of swings expected, not their direction. Data to {forecast.as_of}, refreshed nightly.
+      </p>
+    </Panel>
+  );
+}
+
+/**
+ * Advancers vs decliners overall, then average move and up/down split for each group.
+ * Clicking a group filters the watchlist to it.
+ */
+export function MarketBreadth({
+  markets,
+  onCategory,
+}: {
+  markets: MarketSnapshot[];
+  onCategory: (value: CategoryFilter) => void;
+}) {
+  const priced = markets.filter((market) => market.daily_return_pct !== null);
+  const upCount = priced.filter((market) => (market.daily_return_pct ?? 0) > 0).length;
+  const upShare = priced.length ? (upCount / priced.length) * 100 : 50;
+
+  const groups = CATEGORY_FILTERS.filter((tab) => tab.value !== "all").map((tab) => {
+    const members = priced.filter((market) => market.category === tab.value);
+    const ups = members.filter((market) => (market.daily_return_pct ?? 0) > 0).length;
+    const avg = members.length
+      ? members.reduce((sum, market) => sum + (market.daily_return_pct ?? 0), 0) / members.length
+      : null;
+    return { ...tab, avg, share: members.length ? (ups / members.length) * 100 : 50 };
+  });
+
+  return (
+    <Panel className="p-4" delay={180}>
+      <PanelTitle aside={<span className="text-[11px] text-ink-faint">today</span>}>Market breadth</PanelTitle>
+      {priced.length === 0 ? (
+        <Skeleton className="mt-4 h-24 w-full" />
+      ) : (
+        <>
+          <div className="mt-3 flex justify-between text-[11px]">
+            <span className="text-up">{upCount} up</span>
+            <span className="text-down">{priced.length - upCount} down</span>
+          </div>
+          <div className="mt-1.5 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+            <div className="rounded-full bg-up transition-[width] duration-700 ease-out" style={{ width: `${upShare}%` }} />
+            <div className="flex-1 rounded-full bg-down" />
+          </div>
+
+          <div className="mt-4 flex flex-col">
+            {groups.map((group) => (
+              <button
+                key={group.value}
+                type="button"
+                onClick={() => onCategory(group.value)}
+                className="-mx-2 grid grid-cols-[1fr_64px_56px] items-center gap-3 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-raised"
+              >
+                <span className="text-ink-soft">{group.label}</span>
+                <div className="flex h-1 gap-px overflow-hidden rounded-full">
+                  <div className="bg-up/80 transition-[width] duration-700" style={{ width: `${group.share}%` }} />
+                  <div className="flex-1 bg-down/70" />
+                </div>
+                <span
+                  className={`text-right tabular-nums ${
+                    group.avg === null ? "text-ink-faint" : group.avg >= 0 ? "text-up" : "text-down"
+                  }`}
+                >
+                  {formatReturn(group.avg)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * Biggest daily gainers or losers across every market; click one to chart it
+ */
+export function TopMovers({
+  markets,
+  onSelect,
+}: {
+  markets: MarketSnapshot[];
+  onSelect: (symbol: string) => void;
+}) {
+  const [side, setSide] = useState<"up" | "down">("up");
+  const priced = markets.filter((market) => market.daily_return_pct !== null);
+  const sorted = [...priced].sort((a, b) =>
+    side === "up"
+      ? (b.daily_return_pct ?? 0) - (a.daily_return_pct ?? 0)
+      : (a.daily_return_pct ?? 0) - (b.daily_return_pct ?? 0),
+  );
+  const top = sorted.slice(0, 5);
+  const scale = Math.max(...top.map((market) => Math.abs(market.daily_return_pct ?? 0)), 0.01);
+
+  return (
+    <Panel className="p-4" delay={240}>
+      <PanelTitle
+        aside={
+          <Segmented
+            label="Movers"
+            size="xs"
+            value={side}
+            onChange={setSide}
+            options={[
+              { value: "up", label: "Gainers" },
+              { value: "down", label: "Losers" },
+            ]}
+          />
+        }
+      >
+        Top movers
+      </PanelTitle>
+      <div key={side} className="mt-3 flex flex-col">
+        {top.length === 0 && <Skeleton className="h-28 w-full" />}
+        {top.map((market, index) => {
+          const value = market.daily_return_pct ?? 0;
+          return (
+            <button
+              key={market.symbol}
+              type="button"
+              onClick={() => onSelect(market.symbol)}
+              className="animate-fade-up group -mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-raised"
+              style={{ animationDelay: `${index * 40}ms` }}
+            >
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-medium text-ink">{market.name}</div>
+                <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-raised">
+                  <div
+                    className={`h-full rounded-full ${value >= 0 ? "bg-up/50" : "bg-down/50"}`}
+                    style={{ width: `${(Math.abs(value) / scale) * 100}%` }}
+                  />
+                </div>
+              </div>
+              <span className={`text-xs tabular-nums ${value >= 0 ? "text-up" : "text-down"}`}>
+                {formatReturn(value)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </Panel>
+  );
+}
+
+/**
+ * One line per exchange region, taken from the index list: open now, or when it next opens
+ */
+export function Sessions({ markets }: { markets: MarketSnapshot[] }) {
+  const seen = new Set<string>();
+  const regions = markets
+    .filter((market) => market.category === "index" && market.symbol !== "^VIX")
+    .filter((market) => (seen.has(market.region) ? false : (seen.add(market.region), true)));
+
+  return (
+    <Panel className="p-4" delay={300}>
+      <PanelTitle>Exchanges</PanelTitle>
+      <div className="mt-3 flex flex-col gap-2">
+        {regions.length === 0 && <Skeleton className="h-24 w-full" />}
+        {regions.map((market) => (
+          <div key={market.region} className="flex items-center justify-between text-xs">
+            <span className="flex items-center gap-2 text-ink-soft">
+              <span className={`h-1.5 w-1.5 rounded-full ${market.is_open ? "animate-live bg-up" : "bg-ink-faint/60"}`} />
+              {market.region}
+            </span>
+            <span className={market.is_open ? "text-up" : "text-ink-faint"}>{market.session_note}</span>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
