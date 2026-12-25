@@ -225,3 +225,49 @@ export interface VolatilityResponse {
   horizon_days: number;
   markets: Record<string, VolatilityForecast>;
 }
+
+/** One model's out-of-sample scores in the walk-forward backtest */
+export interface BacktestModel {
+  name: string;
+  qlike: number;
+  vs_benchmark_pct: number;
+  rmse_vol_pts: number;
+  dm_p: number | null;
+  years_beating_benchmark: number;
+}
+
+export interface BacktestYear {
+  year: number;
+  qlike: Record<string, number>;
+  improvement_pct: number;
+}
+
+/** Forecast vs realised volatility on one day: annualised % keyed by series ("actual", "HAR", "Ridge") */
+export type BacktestPoint = { date: string } & Record<string, number | string>;
+
+/**
+ * How accurate the volatility forecasts have been (S&P 500 walk-forward experiment).
+ * Exported offline by the research pipeline; see research/README.md.
+ */
+export interface BacktestResponse {
+  generated_at: string;
+  symbol: string;
+  name: string;
+  live_model: string;
+  benchmark: string;
+  horizon_days: number;
+  test_start: string;
+  test_end: string;
+  forecasts: number;
+  headline: {
+    improvement_pct: number;
+    years_beating_benchmark: number;
+    years: number;
+    median_abs_error_pts: number;
+    dm_p: number | null;
+  };
+  models: BacktestModel[];
+  yearly: BacktestYear[];
+  crash: BacktestPoint[];
+  recent: BacktestPoint[];
+}

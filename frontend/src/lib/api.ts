@@ -1,4 +1,5 @@
 import type {
+  BacktestResponse,
   ComparisonResponse,
   MarketHistoryResponse,
   MarketSnapshot,
@@ -67,4 +68,11 @@ export function getMarketComparison(
  */
 export function getVolatility(): Promise<VolatilityResponse> {
   return fetchJson<VolatilityResponse>(`${API_BASE}/api/volatility`);
+}
+
+/**
+ * Calls /api/volatility/backtest for the walk-forward accuracy results behind the forecasts
+ */
+export function getBacktest(): Promise<BacktestResponse> {
+  return fetchJson<BacktestResponse>(`${API_BASE}/api/volatility/backtest`);
 }
