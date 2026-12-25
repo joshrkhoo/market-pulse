@@ -1,170 +1,194 @@
 "use client";
 
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import type { ComparisonResponse } from "@/types/market";
-import { colorForSymbol } from "@/types/market";
-import { formatAxisDate, formatReturn, formatTooltipDate, returnColor } from "@/lib/format";
+import type { ComparisonResponse, Period } from "@/types/market";
+import { formatAxisDate, formatReturn, formatTooltipDate } from "@/lib/format";
+
+import { Skeleton } from "./ui";
 
 interface ComparisonChartProps {
   comparison: ComparisonResponse | null;
   loading: boolean;
+  colors: Record<string, string>;
+}
+
+interface TooltipRow {
+  dataKey?: string | number;
+  name?: string | number;
+  value?: number | string;
+  color?: string;
 }
 
 /**
- * Multi-asset chart: each series is FX-converted into the base currency, then rebased to 100.
- * Also shows local vs base-currency window returns for each asset.
+ * Tooltip listing every line at the hovered date, best performer first
  */
-export function ComparisonChart({ comparison, loading }: ComparisonChartProps) {
-  // Only show the placeholder on first load; later loads keep the old chart so the page doesn't jump
+function CompareTooltip({
+  active,
+  payload,
+  label,
+  period,
+}: {
+  active?: boolean;
+  payload?: readonly TooltipRow[];
+  label?: string | number;
+  period: Period;
+}) {
+  if (!active || !payload?.length) return null;
+  const rows = [...payload].sort((a, b) => Number(b.value) - Number(a.value));
+  return (
+    <div className="min-w-48 rounded-xl border border-line-strong bg-canvas/95 px-3 py-2.5 shadow-2xl backdrop-blur">
+      <div className="mb-1.5 text-[11px] text-ink-faint">{formatTooltipDate(String(label), period)}</div>
+      {rows.map((row) => {
+        const change = Number(row.value) - 100;
+        return (
+          <div key={String(row.dataKey)} className="flex items-center justify-between gap-4 py-0.5 text-xs">
+            <span className="flex items-center gap-2 text-ink-soft">
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: row.color }} />
+              {row.name}
+            </span>
+            <span className={`tabular-nums ${change >= 0 ? "text-up" : "text-down"}`}>
+              {formatReturn(change)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Every compared market rebased to 100 at the start of the range, plus a card per market
+ * with its return in local currency and, in a base-currency view, after FX
+ */
+export function ComparisonChart({ comparison, loading, colors }: ComparisonChartProps) {
   if (loading && !comparison) {
     return (
-      <div className="flex h-80 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/40 text-sm text-zinc-400">
-        Loading comparison…
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-[320px] w-full rounded-xl opacity-60" />
       </div>
     );
   }
-
-  if (!comparison) {
-    return (
-      <div className="flex h-80 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/40 text-sm text-zinc-400">
-        Comparison data will appear here.
-      </div>
-    );
-  }
-
+  if (!comparison) return null;
   if (comparison.error) {
-    return (
-      <div className="flex h-80 items-center justify-center rounded-xl border border-amber-900/50 bg-amber-950/20 px-6 text-center text-sm text-amber-300">
-        {comparison.error}
-      </div>
-    );
+    return <div className="flex h-[320px] items-center justify-center text-sm text-amber-300">{comparison.error}</div>;
   }
 
-  // Local view has no FX, so there is no base-currency return column to show
   const isLocal = comparison.perspective === "local";
-  const activeSeries = comparison.series.filter((series) => series.points.length > 0);
-  if (activeSeries.length === 0) {
+  const active = comparison.series.filter((series) => series.points.length > 0);
+  if (active.length === 0) {
     return (
-      <div className="flex h-80 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/40 text-sm text-zinc-400">
-        No comparable history for this period and base currency.
+      <div className="flex h-[320px] items-center justify-center text-sm text-ink-faint">
+        No comparable history for this range and currency.
       </div>
     );
   }
 
-  // Merge timestamps across series for a multi-line Recharts dataset
+  // Merge timestamps across series into one row per time for Recharts
   const byTime = new Map<string, Record<string, number | string>>();
-  for (const series of activeSeries) {
+  for (const series of active) {
     for (const point of series.points) {
       const row = byTime.get(point.timestamp) ?? { timestamp: point.timestamp };
       row[series.symbol] = point.rebased;
       byTime.set(point.timestamp, row);
     }
   }
-  const data = Array.from(byTime.values()).sort((a, b) =>
-    String(a.timestamp).localeCompare(String(b.timestamp)),
-  );
+  const data = Array.from(byTime.values()).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)));
 
   return (
-    <div
-      aria-busy={loading}
-      className={`relative flex flex-col gap-4 transition-opacity ${loading ? "opacity-50" : ""}`}
-    >
-      {loading && (
-        <span className="pointer-events-none absolute right-3 top-3 rounded-md bg-zinc-800/90 px-2 py-1 text-xs text-zinc-300">
-          Updating…
-        </span>
-      )}
-      <div className="h-80 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+    <div className={`flex flex-col gap-4 transition-opacity duration-300 ${loading ? "opacity-40" : ""}`} aria-busy={loading}>
+      <div className="h-[320px]">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid stroke="#27272a" strokeDasharray="3 3" />
+          <LineChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+            <CartesianGrid stroke="#1f1f24" vertical={false} />
             <XAxis
               dataKey="timestamp"
               tickFormatter={(value) => formatAxisDate(String(value), comparison.period)}
-              stroke="#71717a"
-              fontSize={12}
-              minTickGap={28}
+              stroke="#63636e"
+              fontSize={11}
+              tickLine={false}
+              axisLine={false}
+              minTickGap={40}
+              tickMargin={8}
             />
             <YAxis
+              orientation="right"
               domain={["auto", "auto"]}
-              stroke="#71717a"
-              fontSize={12}
-              width={48}
+              stroke="#63636e"
+              fontSize={11}
+              tickLine={false}
+              axisLine={false}
+              width={44}
               // Short ranges move a fraction of a point, so keep a decimal when ticks need one
               tickFormatter={(value: number) => (Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1))}
             />
+            <ReferenceLine y={100} stroke="#63636e" strokeDasharray="3 4" strokeOpacity={0.7} />
             <Tooltip
-              contentStyle={{
-                backgroundColor: "#18181b",
-                border: "1px solid #3f3f46",
-                borderRadius: "8px",
-              }}
-              labelFormatter={(value) => formatTooltipDate(String(value), comparison.period)}
-              formatter={(value, name) => [Number(value).toFixed(2), String(name)]}
+              cursor={{ stroke: "#63636e", strokeDasharray: "3 3" }}
+              content={(props) => (
+                <CompareTooltip
+                  active={props.active}
+                  payload={props.payload as readonly TooltipRow[] | undefined}
+                  label={props.label as string | number | undefined}
+                  period={comparison.period}
+                />
+              )}
             />
-            <Legend />
-            {activeSeries.map((series, index) => (
+            {active.map((series) => (
               <Line
                 key={series.symbol}
                 type="monotone"
                 dataKey={series.symbol}
                 name={series.name}
-                stroke={colorForSymbol(series.symbol, index)}
-                strokeWidth={2}
+                stroke={colors[series.symbol]}
+                strokeWidth={1.75}
                 dot={false}
+                activeDot={{ r: 3.5, stroke: "#08080a", strokeWidth: 2 }}
                 connectNulls
+                animationDuration={700}
+                animationEasing="ease-out"
               />
             ))}
           </LineChart>
         </ResponsiveContainer>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/40">
-        <table className="w-full min-w-[520px] text-left text-sm">
-          <thead className="border-b border-zinc-800 text-xs uppercase tracking-wide text-zinc-400">
-            <tr>
-              <th className="px-4 py-3 font-medium">Market</th>
-              <th className="px-4 py-3 font-medium text-right">Native</th>
-              <th className="px-4 py-3 font-medium text-right">Local return</th>
-              {!isLocal && (
-                <th className="px-4 py-3 font-medium text-right">
-                  {comparison.base_currency} return
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {comparison.series.map((series) => (
-              <tr key={series.symbol} className="border-b border-zinc-800/80 last:border-0">
-                <td className="px-4 py-3 text-zinc-100">
-                  {series.name}
-                  {series.error && (
-                    <div className="text-xs text-amber-400">{series.error}</div>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-right text-zinc-400">{series.native_currency}</td>
-                <td className={`px-4 py-3 text-right font-mono ${returnColor(series.local_return_pct)}`}>
-                  {formatReturn(series.local_return_pct)}
-                </td>
-                {!isLocal && (
-                  <td className={`px-4 py-3 text-right font-mono ${returnColor(series.base_return_pct)}`}>
-                    {formatReturn(series.base_return_pct)}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Return cards, best first */}
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+        {[...comparison.series]
+          .sort((a, b) => {
+            const x = (isLocal ? a.local_return_pct : a.base_return_pct) ?? -Infinity;
+            const y = (isLocal ? b.local_return_pct : b.base_return_pct) ?? -Infinity;
+            return y - x;
+          })
+          .map((series, index) => {
+            const headline = isLocal ? series.local_return_pct : series.base_return_pct;
+            return (
+              <div
+                key={series.symbol}
+                className="animate-fade-up rounded-xl border border-line bg-canvas p-3"
+                style={{ animationDelay: `${index * 40}ms` }}
+              >
+                <div className="flex items-center gap-2 text-xs text-ink-soft">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: colors[series.symbol] }} />
+                  <span className="truncate">{series.name}</span>
+                </div>
+                <div
+                  className={`mt-1.5 text-lg tabular-nums ${
+                    headline === null ? "text-ink-faint" : headline >= 0 ? "text-up" : "text-down"
+                  }`}
+                >
+                  {formatReturn(headline)}
+                </div>
+                <div className="text-[11px] text-ink-faint">
+                  {isLocal || series.native_currency === comparison.base_currency
+                    ? `in ${series.native_currency}`
+                    : `in ${comparison.base_currency} · ${formatReturn(series.local_return_pct)} in ${series.native_currency}`}
+                </div>
+                {series.error && <div className="mt-1 text-[11px] text-amber-300">{series.error}</div>}
+              </div>
+            );
+          })}
       </div>
     </div>
   );
