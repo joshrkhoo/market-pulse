@@ -35,6 +35,9 @@ import { TickerTape, TopBar } from "./TopBar";
 import { Panel } from "./ui";
 import { Watchlist, type Ticks } from "./Watchlist";
 
+// Seconds before retrying when the very first snapshot request fails
+const FIRST_LOAD_RETRY_SECONDS = 5;
+
 export function Dashboard() {
   const [markets, setMarkets] = useState<MarketSnapshot[]>([]);
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
@@ -130,8 +133,8 @@ export function Dashboard() {
         markQuotesFresh();
       } catch (error) {
         setMarketsError(error instanceof Error ? error.message : "Failed to load markets");
-        // Still reset the countdown so a failed poll does not retry in a tight loop
-        setSecondsUntilRefresh(MARKET_POLL_SECONDS);
+        // With nothing on screen yet (e.g. the API is mid-redeploy), retry soon; otherwise wait a full cycle
+        setSecondsUntilRefresh(marketsRef.current.length === 0 ? FIRST_LOAD_RETRY_SECONDS : MARKET_POLL_SECONDS);
       } finally {
         refreshInFlight.current = false;
         if (!silent) {
