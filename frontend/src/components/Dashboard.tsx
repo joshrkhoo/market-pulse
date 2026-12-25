@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getMarketComparison, getMarketHistory, getMarkets, getVolatility } from "@/lib/api";
+import { getBacktest, getMarketComparison, getMarketHistory, getMarkets, getVolatility } from "@/lib/api";
 import { formatTimestamp } from "@/lib/format";
 import type {
+  BacktestResponse,
   CategoryFilter as CategoryFilterValue,
   ComparisonResponse,
   ComparisonView,
@@ -28,6 +29,7 @@ import {
 import { ComparePanel } from "./ComparePanel";
 import { MarketBreadth, Sessions, TopMovers, VolatilityOutlook } from "./Insights";
 import { MarketDetail } from "./MarketDetail";
+import { ModelPerformance } from "./ModelPerformance";
 import { Screener } from "./Screener";
 import { TickerTape, TopBar } from "./TopBar";
 import { Panel } from "./ui";
@@ -40,6 +42,7 @@ export function Dashboard() {
   const [marketsError, setMarketsError] = useState<string | null>(null);
   // Forecasts change once a day, so they're fetched once on load and not polled
   const [volatility, setVolatility] = useState<VolatilityResponse | null>(null);
+  const [backtest, setBacktest] = useState<BacktestResponse | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilterValue>(DEFAULT_CATEGORY_FILTER);
   const [query, setQuery] = useState("");
   // Which quotes moved on the last refresh, so their prices can flash green or red
@@ -180,6 +183,10 @@ export function Dashboard() {
     getVolatility()
       .then(setVolatility)
       .catch(() => setVolatility(null));
+    // The backtest only changes when the experiment is re-run, so it's also fetched once
+    getBacktest()
+      .then(setBacktest)
+      .catch(() => setBacktest(null));
   }, []);
 
   useEffect(() => {
@@ -363,6 +370,7 @@ export function Dashboard() {
             selectedSymbol={selectedSymbol}
             onSelect={setSelectedSymbol}
           />
+          <ModelPerformance backtest={backtest} />
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3 lg:col-start-2 xl:col-start-3 xl:row-start-1">

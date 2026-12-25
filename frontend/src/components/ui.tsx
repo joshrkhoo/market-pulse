@@ -9,15 +9,18 @@ export function Panel({
   children,
   className = "",
   delay = 0,
+  id,
 }: {
   children: ReactNode;
   className?: string;
+  id?: string;
   /** Stagger the entrance animation (ms) so panels settle in one after another */
   delay?: number;
 }) {
   return (
     <section
-      className={`animate-fade-up rounded-2xl border border-line bg-panel ${className}`}
+      id={id}
+      className={`animate-fade-up scroll-mt-4 rounded-2xl border border-line bg-panel ${className}`}
       style={{ animationDelay: `${delay}ms` }}
     >
       {children}

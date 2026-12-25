@@ -98,7 +98,10 @@ export function VolatilityOutlook({
         </div>
       </div>
       <p className="mt-3 text-[11px] leading-relaxed text-ink-faint">
-        The size of swings expected, not their direction. Data to {forecast.as_of}, refreshed nightly.
+        The size of swings expected, not their direction. Data to {forecast.as_of}, refreshed nightly.{" "}
+        <a href="#accuracy" className="text-ink-soft underline decoration-line-strong underline-offset-2 transition-colors hover:text-ink">
+          How accurate is this?
+        </a>
       </p>
     </Panel>
   );
