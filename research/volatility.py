@@ -4,6 +4,7 @@ Next-week volatility forecasting: run the walk-forward experiment, or export liv
     python -m research.volatility run                 # S&P 500 experiment -> research/results/
     python -m research.volatility run --symbol XLK    # any ticker in the store
     python -m research.volatility export              # forecasts for every ticker -> API JSON
+    python -m research.volatility export-backtest     # saved S&P 500 results -> API JSON for the site
 
 See research/README.md ("Volatility forecaster") for the method and results.
 """
@@ -22,6 +23,7 @@ from research import data, evaluate, features as F, models, splits
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 EXPORT_PATH = Path(__file__).resolve().parents[1] / "backend" / "app" / "data" / "volatility.json"
+BACKTEST_PATH = EXPORT_PATH.with_name("backtest.json")
 
 # 1990 is when the VIX starts, so every model gets the same rows and the full feature set
 SAMPLE_START = "1990-01-01"
@@ -187,6 +189,94 @@ def export_forecasts(path: Path = EXPORT_PATH, model_name: str = LIVE_MODEL) -> 
     return payload
 
 
+# Windows of the out-of-sample forecasts shown on the site
+CRASH_WINDOW = ("2020-01-01", "2020-08-31")
+RECENT_DAYS = F.TRADING_DAYS
+
+
+def _vol_points(frame: pd.DataFrame, columns: list[str]) -> list[dict]:
+    """Daily variance rows -> [{date, column: annualised vol in %}] for charting."""
+    vol = (F.annualise(frame[columns]) * 100).round(2)
+    return [{"date": day.date().isoformat(), **row} for day, row in zip(vol.index, vol.to_dict("records"))]
+
+
+def backtest_payload(
+    summary: pd.DataFrame,
+    yearly: pd.DataFrame,
+    predictions: pd.DataFrame,
+    symbol: str = "^GSPC",
+    live_model: str = LIVE_MODEL,
+    benchmark: str = BENCHMARK,
+) -> dict:
+    """
+    Compact, chartable summary of a walk-forward experiment for the dashboard:
+    headline numbers, every model's scores, per-year QLIKE, and forecast-vs-actual
+    series for the 2020 crash and the latest year.
+    """
+    from backend.app.config import INSTRUMENT_BY_SYMBOL
+
+    live = summary.loc[live_model]
+    vol = F.annualise(predictions[["actual", live_model]]) * 100
+    abs_error = (vol[live_model] - vol["actual"]).abs()
+
+    per_year = yearly.drop(index="All", errors="ignore")
+    years = []
+    for year, row in per_year.iterrows():
+        years.append({
+            "year": int(year),
+            "qlike": {model: round(float(value), 4) for model, value in row.items()},
+            "improvement_pct": round(float(100 * (1 - row[live_model] / row[benchmark])), 2),
+        })
+
+    models = []
+    for name, row in summary.iterrows():
+        models.append({
+            "name": str(name),
+            "qlike": round(float(row["qlike"]), 4),
+            "vs_benchmark_pct": round(float(row["vs_benchmark_pct"]), 2),
+            "rmse_vol_pts": round(float(row["rmse_vol_pts"]), 2),
+            "dm_p": None if pd.isna(row["dm_p"]) else round(float(row["dm_p"]), 4),
+            "years_beating_benchmark": int(row["years_beating_benchmark"]),
+        })
+
+    instrument = INSTRUMENT_BY_SYMBOL.get(symbol)
+    chart_columns = ["actual", benchmark, live_model]
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "symbol": symbol,
+        "name": instrument.name if instrument else symbol,
+        "live_model": live_model,
+        "benchmark": benchmark,
+        "horizon_days": F.HORIZON,
+        "test_start": predictions.index[0].date().isoformat(),
+        "test_end": predictions.index[-1].date().isoformat(),
+        "forecasts": int(len(predictions)),
+        "headline": {
+            "improvement_pct": round(float(-live["vs_benchmark_pct"]), 2),
+            "years_beating_benchmark": int(live["years_beating_benchmark"]),
+            "years": int(live["years"]),
+            "median_abs_error_pts": round(float(abs_error.median()), 2),
+            "dm_p": None if pd.isna(live["dm_p"]) else round(float(live["dm_p"]), 4),
+        },
+        "models": models,
+        "yearly": years,
+        "crash": _vol_points(predictions.loc[CRASH_WINDOW[0]:CRASH_WINDOW[1]], chart_columns),
+        "recent": _vol_points(predictions.tail(RECENT_DAYS), chart_columns),
+    }
+
+
+def export_backtest(symbol: str = "^GSPC", path: Path = BACKTEST_PATH) -> dict:
+    """Read a saved experiment from research/results/ and write the dashboard's backtest JSON."""
+    out_dir = RESULTS_DIR / symbol.replace("^", "")
+    summary = pd.read_csv(out_dir / "summary.csv", index_col=0)
+    yearly = pd.read_csv(out_dir / "yearly_qlike.csv", index_col=0)
+    predictions = pd.read_csv(out_dir / "predictions.csv", index_col=0, parse_dates=True)
+    payload = backtest_payload(summary, yearly, predictions, symbol)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=1) + "\n")
+    return payload
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Next-week volatility forecasting")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -197,6 +287,9 @@ def main(argv: list[str] | None = None) -> int:
     export_cmd = sub.add_parser("export", help="live forecasts for every ticker -> API JSON")
     export_cmd.add_argument("--out", type=Path, default=EXPORT_PATH)
     export_cmd.add_argument("--model", default=LIVE_MODEL)
+    backtest_cmd = sub.add_parser("export-backtest", help="saved experiment -> dashboard backtest JSON")
+    backtest_cmd.add_argument("--symbol", default="^GSPC")
+    backtest_cmd.add_argument("--out", type=Path, default=BACKTEST_PATH)
     args = parser.parse_args(argv)
 
     pd.set_option("display.width", 140)
@@ -212,6 +305,9 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "export":
         payload = export_forecasts(args.out, args.model)
         print(f"Wrote {len(payload['markets'])} {payload['model']} forecasts to {args.out}")
+    elif args.command == "export-backtest":
+        payload = export_backtest(args.symbol, args.out)
+        print(f"Wrote {payload['forecasts']} backtest forecasts for {payload['symbol']} to {args.out}")
     return 0
 
 
