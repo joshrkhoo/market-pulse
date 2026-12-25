@@ -4,7 +4,7 @@
 
 **A global market dashboard for equity indices, sector and cross-asset ETFs, commodity futures, AI and robotics companies, and large-cap stocks, built on Yahoo Finance data.**
 
-Live quotes and session status for the US, UK, Europe, Australia, Hong Kong and Japan. It shows price history for any market and compares markets rebased to 100, either in local currency or converted through FX into a base currency.
+A trading-terminal style dashboard covering 84 markets across the US, UK, Europe, Australia, Hong Kong and Japan. It shows live quotes, price history for any market, and multi-market comparisons rebased to 100 in local currency or after FX. Every market also gets a **machine-learning forecast of next week's volatility**, and the site shows the walk-forward backtest behind it.
 
 [**Live dashboard →**](https://market-pulse.joshrkhoo.com/)
 
@@ -16,7 +16,7 @@ Live quotes and session status for the US, UK, Europe, Australia, Hong Kong and 
 ![yfinance](https://img.shields.io/badge/yfinance-6001d2?logo=yahoo&logoColor=white)
 ![pytest](https://img.shields.io/badge/tested_with-pytest-0a9edc?logo=pytest&logoColor=white)
 
-<img src="docs/screenshots/overview.png" alt="Market Pulse overview table" width="860">
+<img src="docs/screenshots/dashboard.png" alt="Market Pulse dashboard" width="900">
 
 </div>
 
@@ -24,45 +24,46 @@ Live quotes and session status for the US, UK, Europe, Australia, Hong Kong and 
 
 ## Demo
 
-### Price history for any market
+### Explore any market
 
-Click a row to chart that market in its native currency, then switch between `1D`, `1W`, `1M`, `3M`, `1Y` and `MAX`. Hover the chart for exact values.
+Arrow keys or a click move through the watchlist, `/` jumps to search, and the chart turns green or red with the range's return. Hover the chart to read any day's price and its change since the start of the range.
 
-<p align="center"><img src="docs/screenshots/history.gif" alt="Switching markets and chart ranges" width="860"></p>
+<p align="center"><img src="docs/screenshots/explore.gif" alt="Browsing markets, searching and switching chart ranges" width="880"></p>
 
-### Compare markets: local vs base-currency returns
+### Compare markets, then check the forecasts' track record
 
-Tick up to six markets in the table to plot them together, rebased to 100. Choose **Local** to see each market's own-currency performance, or pick a base currency (USD, AUD, EUR, GBP, JPY, HKD) to convert through FX first. The returns table shows how much of each move came from currency.
+Add up to six markets with the `+` beside each one. Pick **Local** to compare each market in its own currency, or a base currency (USD, AUD, EUR, GBP, JPY, HKD) to include FX moves. Further down, the **How accurate are the forecasts?** panel shows the out-of-sample backtest.
 
-<p align="center"><img src="docs/screenshots/compare.gif" alt="Comparing markets across currencies" width="860"></p>
+<p align="center"><img src="docs/screenshots/compare.gif" alt="Comparing markets across currencies and viewing the backtest" width="880"></p>
 
 <details>
 <summary><b>More screenshots</b></summary>
 <br>
 
-**Compare chart (USD view, 3M)**
+**Forecast accuracy panel**
 
-<img src="docs/screenshots/compare.png" alt="Compare chart in USD" width="800">
+<img src="docs/screenshots/accuracy.png" alt="Model performance panel" width="800">
 
-**Full dashboard**
+**Phone layout**
 
-<img src="docs/screenshots/dashboard-full.png" alt="Full dashboard" width="800">
+<img src="docs/screenshots/mobile.png" alt="Phone layout" width="320">
 
 </details>
 
 ## Dashboard features
 
-What the UI shows today:
-
-- **Overview table** for each ticker: market name, region, open/closed badge, **Current** (level for indexes, price for stocks), **Open**, **Close**, **Daily %**, and last **Updated** time
-- **Session status** from regular exchange hours (e.g. `Closed · Opens Fri 09:30`) — lunch breaks count as closed; public holidays are not modelled
-- **Automatic refreshing** every **75 seconds**, with **Updated just now / Xs ago** and **Next refresh in Ns** next to the manual **Refresh** button
-- **Volatility column**: each market's past-month realised volatility and a model forecast for next week (↗ rising / ↘ falling), refreshed every weekday by the research pipeline
-- **Historical line chart** with ranges `1D`, `1W`, `1M`, `3M`, `6M`, `YTD`, `1Y`, `5Y`, `MAX` (native prices/levels)
-- **Compare mode**: tick markets in the table (up to **6**) to plot them on one chart, rebased to 100, over any of the same ranges. On `1D` and `1W` each market's intraday bars share one clock, so Tokyo's session sits before New York's. Clicking a row still opens its single-asset chart; the checkbox is separate
-- **Return perspective** for the compare chart: **Local** rebases each market in its own currency (no FX), or pick a base currency (default **USD**) to convert via FX first. Shows **local return** vs **base-currency return** for the window
-- Chart axis/tooltip dates include the **year** on longer ranges so MAX history stays readable
-- Footer notes delayed Yahoo Finance data
+- **Three-column terminal layout**: watchlist on the left, the selected market in the centre, insights on the right. Below 1280px it collapses to two columns, and to one on phones
+- **Watchlist** of all 84 markets with live price, daily change and an open/closed dot. It has search (`/`), category chips with counts, and ↑/↓ keyboard navigation. Prices **flash green or red** when a refresh moves them
+- **Market detail**: large live quote, daily change, open/close, session status (e.g. `Closed · Opens Fri 09:30`), and the past-month vs next-week volatility
+- **Price chart** with ranges `1D`, `1W`, `1M`, `3M`, `6M`, `YTD`, `1Y`, `5Y`, `MAX`. It's an area chart coloured by the range's return, with a dashed line at the starting price and a hover readout
+- **Volatility outlook** for the selected market: the Ridge forecast for the next 5 trading days vs the past week and month, whether swings are expected to grow or shrink, and what that means as a typical weekly and daily move
+- **Model performance panel**: headline backtest numbers, forecasts vs reality through the 2020 crash and the last 12 months, improvement by year, and a six-model table with significance tests
+- **Compare performance**: up to **6** markets rebased to 100 over any range. Chips double as the legend, the tooltip ranks markets at the hovered date, and return cards show local vs base-currency returns. On `1D`/`1W`, intraday bars share one clock, so Tokyo's session sits before New York's
+- **Screener**: sortable table of the current group (last, open, day %, past-month volatility, next-week forecast, session)
+- **Top movers**, **market breadth** by group (click a group to filter), and **exchange sessions** for each region
+- **Ticker tape** across the top (hover pauses it, click charts a market)
+- **Auto-refresh** every **75 seconds**, shown by a draining ring on the refresh button. If the first load fails (e.g. during an API redeploy), it retries after 5 seconds
+- Respects `prefers-reduced-motion`
 
 ## Coverage
 
@@ -175,11 +176,13 @@ volatility above anything seen in training.
 **On the dashboard:** a GitHub Action runs every weekday after the US close. It
 downloads prices, runs the tests, fits Ridge for each ticker and commits the forecasts.
 The API serves them from that file at `/api/volatility`, so no model ever runs inside a
-request.
+request. The experiment's results are exported once to `backtest.json` and served at
+`/api/volatility/backtest`. They power the site's **How accurate are the forecasts?** panel.
 
 ```bash
-python -m research.volatility run       # rerun the S&P 500 experiment (~1 min)
-python -m research.volatility export    # refresh the live forecasts
+python -m research.volatility run               # rerun the S&P 500 experiment (~1 min)
+python -m research.volatility export            # refresh the live forecasts
+python -m research.volatility export-backtest   # refresh the site's accuracy panel from the saved results
 ```
 
 Full explanation, design decisions, results and limitations: **[research/README.md](research/README.md)**.
@@ -194,6 +197,7 @@ market-pulse/
 │   ├── models.py         # Pydantic request/response models
 │   ├── cache.py          # Tiny in-memory TTL cache
 │   ├── data/volatility.json    # Forecasts written by the nightly workflow
+│   ├── data/backtest.json      # Walk-forward results for the accuracy panel
 │   └── services/
 │       ├── yfinance_client.py  # Snapshots + history from Yahoo
 │       ├── market_hours.py     # Open/closed from regular session hours
@@ -201,8 +205,17 @@ market-pulse/
 │       ├── currency_convert.py # Align FX to trading dates, convert to base
 │       ├── rebase.py           # Rebase a series to 100 + window return
 │       ├── comparison.py       # Orchestrates compare: native → FX → rebase
-│       └── volatility.py       # Serves precomputed volatility forecasts
-├── frontend/             # Next.js dashboard
+│       └── volatility.py       # Serves precomputed forecasts + backtest results
+├── frontend/src/components/
+│   ├── Dashboard.tsx     # State, polling and the three-column layout
+│   ├── Watchlist.tsx     # Search, category chips, keyboard nav, price flashes
+│   ├── MarketDetail.tsx  # Big quote, stats strip, range picker + MarketChart
+│   ├── Insights.tsx      # Volatility outlook, top movers, breadth, exchanges
+│   ├── ComparePanel.tsx  # Compare set, pickers + ComparisonChart
+│   ├── ModelPerformance.tsx  # Backtest evidence for the forecasts
+│   ├── Screener.tsx      # Sortable table of the current group
+│   ├── TopBar.tsx        # Brand, refresh ring, ticker tape
+│   └── ui.tsx            # Panel, segmented control, change pill, skeleton
 ├── research/             # Offline modelling (not deployed)
 │   ├── data.py           # Parquet price store: incremental updates, quality checks, log returns
 │   ├── splits.py         # Walk-forward splits with purge gap + leakage check
@@ -210,7 +223,7 @@ market-pulse/
 │   ├── models.py         # Naive, HAR, HAR-log, GARCH, Ridge, LightGBM
 │   ├── metrics.py        # QLIKE, vol-point RMSE, Diebold-Mariano
 │   ├── evaluate.py       # Walk-forward runner + score tables
-│   ├── volatility.py     # CLI: run experiment / export live forecasts
+│   ├── volatility.py     # CLI: run experiment / export live forecasts / export backtest
 │   ├── results/          # Committed experiment tables and plots
 │   ├── tests/            # Offline tests (fake downloader, simulated GARCH data)
 │   └── README.md         # How and why it works
@@ -261,17 +274,18 @@ Live dashboard: [https://market-pulse.joshrkhoo.com/](https://market-pulse.joshr
 | `GET` | `/api/markets/history?symbol=^GSPC&period=1M` | Historical close series (native currency) |
 | `GET` | `/api/markets/compare?period=3M&perspective=base&base_currency=USD&symbols=^GSPC,^HSI` | Rebase each symbol to 100 (`perspective=local` per-currency, or `base` after FX) |
 | `GET` | `/api/volatility` | Next-week volatility forecasts per ticker (precomputed nightly; see Research pipeline) |
+| `GET` | `/api/volatility/backtest` | Walk-forward accuracy of the forecasts on the S&P 500: headline numbers, per-model and per-year scores, chart series |
 
 Supported single-asset chart periods: `1D`, `1W`, `1M`, `3M`, `1Y`, `MAX`.  
-Comparison periods (daily): `1M`, `3M`, `1Y`, `MAX`. Perspectives: `local`, `base`. Base currencies: `USD`, `AUD`, `EUR`, `GBP`, `JPY`, `HKD`.  
+Comparison periods: every chart range (`1D` and `1W` use intraday bars). Perspectives: `local`, `base`. Base currencies: `USD`, `AUD`, `EUR`, `GBP`, `JPY`, `HKD`.  
 Compare up to **6** symbols per request; omit `symbols` to default to the five core indices.
 
 ## How the compare chart works
 
-**Interaction:** clicking a table row opens that market's single-asset chart (native prices).
-The **checkbox** is separate — it adds/removes a market from the compare set (up to **6**).
-The compare tray shows the current set as removable chips; each market keeps a **stable color**
-across the table, tray, and chart legend.
+**Interaction:** clicking a watchlist row opens that market's single-asset chart (native prices).
+The **+** beside each row (or **+ Compare** on the detail panel) is separate: it adds or removes a
+market from the compare set (up to **6**). The set shows as removable chips that double as the legend,
+and each market keeps one **colour** across the watchlist, chips, chart and return cards.
 
 **Pipeline (per market):**
 
@@ -317,10 +331,10 @@ local vs base return perspectives.
 
 - Daily percentage change uses the prior **trading** close, not the prior calendar day.
 - Session status uses regular weekday hours (including lunch breaks and overnight futures sessions) and does not include public holidays.
-- Quotes auto-refresh every **75 seconds**. The header shows “updated X ago” and a countdown to the next poll; the manual **Refresh** button still works.
+- Quotes auto-refresh every **75 seconds**. The header shows “updated X ago”, and the refresh button's ring drains until the next poll; clicking it refreshes immediately.
 - Open is the session open. Close is the last completed session close (previous close while the market is still open). When a market is closed, Current and Close are often the same.
 - Indexes are quoted as a **level**; stocks, ETFs and futures are quoted as a **price**.
 - Yahoo Finance data is delayed — this is not a real-time trading system.
-- Index levels are not directly comparable across markets; tick markets into the **compare chart** (rebased to 100) or use percentage returns.
+- Index levels are not directly comparable across markets; add them to the **compare chart** (rebased to 100) or use percentage returns.
 - On the compare chart, **local return** is native-currency performance only; **base-currency return** includes FX. Conversion runs before rebasing. This is not labelled as realised return.
-- The compare chart's **return perspective** and base currency are scoped to that chart (default USD). Picking **Local** hides the base-currency column and applies no FX. The single-asset chart stays in each asset’s native currency.
+- The compare chart's **return perspective** and base currency are scoped to that chart (default USD). Picking **Local** applies no FX, so the return cards show only the native-currency return. The single-asset chart stays in each asset’s native currency.
