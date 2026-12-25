@@ -118,3 +118,11 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Sideways-scrolling rows (category chips) scroll without showing a bar, in every browser */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

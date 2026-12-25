@@ -110,7 +110,7 @@ export function Watchlist({
         </label>
 
         {/* Chips scroll sideways rather than wrapping, so the list keeps its height */}
-        <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none]" role="tablist" aria-label="Filter markets by category">
+        <div className="no-scrollbar -mx-3 flex gap-1.5 overflow-x-auto px-3 [mask-image:linear-gradient(90deg,black_85%,transparent)]" role="tablist" aria-label="Filter markets by category">
           {CATEGORY_FILTERS.map((tab) => {
             const active = tab.value === category && !query;
             const count =
