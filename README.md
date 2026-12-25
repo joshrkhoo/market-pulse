@@ -61,13 +61,12 @@ Add up to six markets with the `+` beside each one. Pick **Local** to compare ea
 - **Compare performance**: up to **6** markets rebased to 100 over any range. Chips double as the legend, the tooltip ranks markets at the hovered date, and return cards show local vs base-currency returns. On `1D`/`1W`, intraday bars share one clock, so Tokyo's session sits before New York's
 - **Screener**: sortable table of the current group (last, open, day %, past-month volatility, next-week forecast, session)
 - **Top movers**, **market breadth** by group (click a group to filter), and **exchange sessions** for each region
-- **Ticker tape** across the top (hover pauses it, click charts a market)
 - **Auto-refresh** every **75 seconds**, shown by a draining ring on the refresh button. If the first load fails (e.g. during an API redeploy), it retries after 5 seconds
 - Respects `prefers-reduced-motion`
 
 ## Coverage
 
-84 tickers in seven groups, filterable with the tabs above the table:
+84 tickers in seven groups, filterable with the category chips in the watchlist:
 
 | Group | Tickers |
 |---|---|
@@ -214,7 +213,7 @@ market-pulse/
 │   ├── ComparePanel.tsx  # Compare set, pickers + ComparisonChart
 │   ├── ModelPerformance.tsx  # Backtest evidence for the forecasts
 │   ├── Screener.tsx      # Sortable table of the current group
-│   ├── TopBar.tsx        # Brand, refresh ring, ticker tape
+│   ├── TopBar.tsx        # Brand, live status, refresh ring
 │   └── ui.tsx            # Panel, segmented control, change pill, skeleton
 ├── research/             # Offline modelling (not deployed)
 │   ├── data.py           # Parquet price store: incremental updates, quality checks, log returns
