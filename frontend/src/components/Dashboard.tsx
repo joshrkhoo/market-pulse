@@ -31,7 +31,7 @@ import { MarketBreadth, Sessions, TopMovers, VolatilityOutlook } from "./Insight
 import { MarketDetail } from "./MarketDetail";
 import { ModelPerformance } from "./ModelPerformance";
 import { Screener } from "./Screener";
-import { TickerTape, TopBar } from "./TopBar";
+import { TopBar } from "./TopBar";
 import { Panel } from "./ui";
 import { Watchlist, type Ticks } from "./Watchlist";
 
@@ -300,7 +300,6 @@ export function Dashboard() {
         secondsUntilRefresh={secondsUntilRefresh}
         onRefresh={() => void loadMarkets()}
       />
-      <TickerTape markets={markets} onSelect={setSelectedSymbol} />
 
       {marketsError && (
         <div className="mx-3 mt-3 rounded-xl border border-down/30 bg-down/5 px-4 py-3 text-sm text-down sm:mx-4">
