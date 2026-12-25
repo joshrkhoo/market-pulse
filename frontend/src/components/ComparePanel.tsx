@@ -47,7 +47,7 @@ export function ComparePanel({
 
   return (
     <Panel className="flex flex-col gap-4 p-5" delay={180}>
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+      <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-start 2xl:justify-between">
         <div>
           <PanelTitle>Compare performance</PanelTitle>
           <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-faint">
@@ -57,7 +57,7 @@ export function ComparePanel({
               : `Converted into ${view} first, so the lines include currency moves.`}
           </p>
         </div>
-        <div className="flex flex-col gap-2 xl:items-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center 2xl:flex-col 2xl:items-end">
           <Segmented
             label="Compare range"
             size="xs"
