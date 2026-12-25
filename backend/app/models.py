@@ -152,3 +152,55 @@ class VolatilityResponse(BaseModel):
     model: str
     horizon_days: int
     markets: dict[str, VolatilityForecast]
+
+
+"""
+One model's out-of-sample scores in the walk-forward backtest
+"""
+class BacktestModel(BaseModel):
+    name: str
+    qlike: float = Field(..., description="Mean QLIKE loss (lower is better)")
+    vs_benchmark_pct: float = Field(..., description="QLIKE vs the benchmark in % (negative is better)")
+    rmse_vol_pts: float = Field(..., description="RMSE of annualised volatility, in vol points")
+    dm_p: float | None = Field(None, description="Diebold-Mariano p-value vs the benchmark")
+    years_beating_benchmark: int
+
+
+class BacktestYear(BaseModel):
+    year: int
+    qlike: dict[str, float]
+    improvement_pct: float = Field(..., description="Live model's QLIKE improvement over the benchmark, %")
+
+
+class BacktestHeadline(BaseModel):
+    improvement_pct: float
+    years_beating_benchmark: int
+    years: int
+    median_abs_error_pts: float
+    dm_p: float | None = None
+
+
+"""
+Forecast vs realised volatility on one day; values are annualised %, keyed by series name
+"""
+BacktestPoint = dict[str, str | float]
+
+
+"""
+Walk-forward evidence for the volatility forecasts, exported by the research pipeline
+"""
+class BacktestResponse(BaseModel):
+    generated_at: datetime
+    symbol: str
+    name: str
+    live_model: str
+    benchmark: str
+    horizon_days: int
+    test_start: str
+    test_end: str
+    forecasts: int
+    headline: BacktestHeadline
+    models: list[BacktestModel]
+    yearly: list[BacktestYear]
+    crash: list[BacktestPoint]
+    recent: list[BacktestPoint]

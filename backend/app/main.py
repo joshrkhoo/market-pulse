@@ -19,6 +19,7 @@ from backend.app.config import (
     HISTORY_CACHE_SECONDS,
 )
 from backend.app.models import (
+    BacktestResponse,
     ComparisonResponse,
     HealthResponse,
     MarketHistoryResponse,
@@ -28,7 +29,7 @@ from backend.app.models import (
     VolatilityResponse,
 )
 from backend.app.services.comparison import build_comparison
-from backend.app.services.volatility import load_volatility
+from backend.app.services.volatility import load_backtest, load_volatility
 from backend.app.services.yfinance_client import fetch_all_snapshots, fetch_history, fetch_snapshot
 
 # Create the FastAPI app
@@ -208,4 +209,13 @@ def get_volatility() -> VolatilityResponse:
     response = load_volatility()
     if response is None:
         raise HTTPException(status_code=404, detail="No volatility forecasts have been exported yet")
+    return response
+
+
+# How accurate the forecasts have been: walk-forward results exported by the research pipeline
+@app.get("/api/volatility/backtest", response_model=BacktestResponse)
+def get_volatility_backtest() -> BacktestResponse:
+    response = load_backtest()
+    if response is None:
+        raise HTTPException(status_code=404, detail="No backtest results have been exported yet")
     return response

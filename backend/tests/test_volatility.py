@@ -3,7 +3,7 @@ import json
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
-from backend.app.services.volatility import VOLATILITY_PATH, load_volatility
+from backend.app.services.volatility import VOLATILITY_PATH, load_backtest, load_volatility
 
 client = TestClient(app)
 
@@ -27,3 +27,19 @@ def test_committed_forecast_file_is_valid():
 
 def test_missing_file_returns_none(tmp_path):
     assert load_volatility(tmp_path / "missing.json") is None
+
+
+def test_backtest_endpoint_serves_exported_results():
+    response = client.get("/api/volatility/backtest")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["symbol"] == "^GSPC"
+    assert body["live_model"] == "Ridge"
+    assert body["headline"]["years"] == len(body["yearly"])
+    assert {model["name"] for model in body["models"]} >= {"Ridge", "HAR"}
+    point = body["crash"][0]
+    assert {"date", "actual", "HAR", "Ridge"} <= set(point)
+
+
+def test_missing_backtest_returns_none(tmp_path):
+    assert load_backtest(tmp_path / "missing.json") is None
