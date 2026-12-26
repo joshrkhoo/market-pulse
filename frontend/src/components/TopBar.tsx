@@ -20,19 +20,13 @@ export function TopBar({ loading, hasData, secondsSinceUpdate, secondsUntilRefre
   const remaining = secondsUntilRefresh / MARKET_POLL_SECONDS;
 
   return (
-    <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-5">
-      <div className="flex items-center gap-3">
-        <div className="grid h-8 w-8 place-items-center rounded-lg border border-line-strong bg-raised">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-up" aria-hidden>
-            <path d="M2 12h4l3-8 4 16 3-8h6" />
-          </svg>
-        </div>
-        <div className="leading-tight">
-          <div className="text-sm font-semibold tracking-tight">Market Pulse</div>
-          <div className="hidden text-[11px] text-ink-faint sm:block">
-            84 global markets · delayed quotes · ML volatility forecasts
-          </div>
-        </div>
+    // Sits in the same column grid as the panels, with no bar or divider of its own
+    <header className="mx-auto flex w-full max-w-[1720px] items-center justify-between gap-4 px-4 pt-4 sm:px-5 sm:pt-5">
+      <div className="flex items-center gap-2">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="text-up" aria-hidden>
+          <path d="M2 12h4l3-8 4 16 3-8h6" />
+        </svg>
+        <span className="text-[15px] font-semibold tracking-tight">Market Pulse</span>
       </div>
 
       <div className="flex items-center gap-3">
