@@ -102,12 +102,12 @@ function ForecastChart({ points, live, benchmark, monthly }: { points: BacktestP
           }
         />
         <YAxis {...axis} orientation="right" width={40} tickFormatter={(value: number) => `${value}%`} />
-        <Tooltip cursor={{ stroke: "#63636e", strokeDasharray: "3 3" }} content={(props) => (
+        <Tooltip isAnimationActive={false} cursor={{ stroke: "#63636e", strokeDasharray: "3 3" }} content={(props) => (
           <ChartTooltip active={props.active} payload={props.payload as readonly Row[] | undefined} label={props.label as string | undefined} />
         )} />
-        <Line dataKey="actual" name="What happened" stroke={ACTUAL} strokeWidth={1.1} dot={false} animationDuration={900} />
-        <Line dataKey={benchmark} name={`${benchmark} benchmark`} stroke={BENCH} strokeWidth={1.4} strokeDasharray="4 3" dot={false} animationDuration={900} />
-        <Line dataKey={live} name={`${live} (live)`} stroke={LIVE} strokeWidth={2} dot={false} animationDuration={900} />
+        <Line dataKey="actual" name="What happened" stroke={ACTUAL} strokeWidth={1.1} dot={false} isAnimationActive={false} />
+        <Line dataKey={benchmark} name={`${benchmark} benchmark`} stroke={BENCH} strokeWidth={1.4} strokeDasharray="4 3" dot={false} isAnimationActive={false} />
+        <Line dataKey={live} name={`${live} (live)`} stroke={LIVE} strokeWidth={2} dot={false} isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -189,12 +189,12 @@ export function ModelPerformance({ backtest }: { backtest: BacktestResponse | nu
 
       <div key={view} className="animate-fade-up">
         {view === "crash" && (
-          <div className="h-[280px]">
+          <div className="h-[280px] animate-reveal">
             <ForecastChart points={backtest.crash} live={live} benchmark={benchmark} monthly />
           </div>
         )}
         {view === "recent" && (
-          <div className="h-[280px]">
+          <div className="h-[280px] animate-reveal">
             <ForecastChart points={backtest.recent} live={live} benchmark={benchmark} monthly={false} />
           </div>
         )}
@@ -225,7 +225,7 @@ export function ModelPerformance({ backtest }: { backtest: BacktestResponse | nu
                     );
                   }}
                 />
-                <Bar dataKey="improvement_pct" radius={[4, 4, 0, 0]} animationDuration={800}>
+                <Bar dataKey="improvement_pct" radius={[4, 4, 0, 0]} animationDuration={600} animationEasing="ease-out">
                   {backtest.yearly.map((year) => (
                     <Cell key={year.year} fill={year.improvement_pct >= 0 ? LIVE : "#f43f5e"} fillOpacity={0.85} />
                   ))}

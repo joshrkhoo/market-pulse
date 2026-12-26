@@ -22,6 +22,7 @@
   --animate-flash-down: flash-down 1.2s ease-out;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-live: live 2s ease-out infinite;
+  --animate-reveal: reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes fade-up {
@@ -50,6 +51,16 @@
   }
   100% {
     background-color: transparent;
+  }
+}
+
+/* Charts draw in left to right with a clip, which the browser animates cheaply */
+@keyframes reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }
 

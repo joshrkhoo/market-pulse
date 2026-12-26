@@ -3,6 +3,7 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import type { ComparisonResponse, Period } from "@/types/market";
+import { stride } from "@/lib/chart";
 import { formatAxisDate, formatReturn, formatTooltipDate } from "@/lib/format";
 
 import { Skeleton } from "./ui";
@@ -93,11 +94,13 @@ export function ComparisonChart({ comparison, loading, colors }: ComparisonChart
       byTime.set(point.timestamp, row);
     }
   }
-  const data = Array.from(byTime.values()).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)));
+  const data = stride(Array.from(byTime.values()).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp))));
+  // Replay the reveal only when what's being compared changes, not on a quiet refetch
+  const revealKey = `${comparison.period}-${comparison.perspective}-${comparison.base_currency}-${active.map((series) => series.symbol).join(",")}`;
 
   return (
     <div className={`flex flex-col gap-4 transition-opacity duration-300 ${loading ? "opacity-40" : ""}`} aria-busy={loading}>
-      <div className="h-[320px]">
+      <div key={revealKey} className="h-[320px] animate-reveal">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid stroke="#1f1f24" vertical={false} />
@@ -124,6 +127,7 @@ export function ComparisonChart({ comparison, loading, colors }: ComparisonChart
             />
             <ReferenceLine y={100} stroke="#63636e" strokeDasharray="3 4" strokeOpacity={0.7} />
             <Tooltip
+              isAnimationActive={false}
               cursor={{ stroke: "#63636e", strokeDasharray: "3 3" }}
               content={(props) => (
                 <CompareTooltip
@@ -145,8 +149,7 @@ export function ComparisonChart({ comparison, loading, colors }: ComparisonChart
                 dot={false}
                 activeDot={{ r: 3.5, stroke: "#08080a", strokeWidth: 2 }}
                 connectNulls
-                animationDuration={700}
-                animationEasing="ease-out"
+                isAnimationActive={false}
               />
             ))}
           </LineChart>
