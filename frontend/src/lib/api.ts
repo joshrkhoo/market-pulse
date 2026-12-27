@@ -1,6 +1,8 @@
 import type {
   BacktestResponse,
   ComparisonResponse,
+  MarketAccuracyResponse,
+  MarketBacktest,
   MarketHistoryResponse,
   MarketSnapshot,
   MarketsResponse,
@@ -75,4 +77,19 @@ export function getVolatility(): Promise<VolatilityResponse> {
  */
 export function getBacktest(): Promise<BacktestResponse> {
   return fetchJson<BacktestResponse>(`${API_BASE}/api/volatility/backtest`);
+}
+
+/**
+ * Calls /api/volatility/market for one market's backtest: realised volatility against its forecasts
+ */
+export function getMarketBacktest(symbol: string): Promise<MarketBacktest> {
+  const params = new URLSearchParams({ symbol });
+  return fetchJson<MarketBacktest>(`${API_BASE}/api/volatility/market?${params}`);
+}
+
+/**
+ * Calls /api/volatility/accuracy for every tested market's headline accuracy
+ */
+export function getMarketAccuracy(): Promise<MarketAccuracyResponse> {
+  return fetchJson<MarketAccuracyResponse>(`${API_BASE}/api/volatility/accuracy`);
 }

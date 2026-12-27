@@ -271,3 +271,39 @@ export interface BacktestResponse {
   crash: BacktestPoint[];
   recent: BacktestPoint[];
 }
+
+/** Headline accuracy of the live model against its benchmark on one market */
+export interface BacktestHeadline {
+  improvement_pct: number;
+  years_beating_benchmark: number;
+  years: number;
+  median_abs_error_pts: number;
+  dm_p: number | null;
+}
+
+/**
+ * One market's own walk-forward backtest. rows are [date, actual, benchmark, live model]
+ * in annualised %, in the order given by columns.
+ */
+export interface MarketBacktest {
+  symbol: string;
+  name: string;
+  live_model: string;
+  benchmark: string;
+  horizon_days: number;
+  test_start: string;
+  test_end: string;
+  forecasts: number;
+  headline: BacktestHeadline;
+  columns: string[];
+  rows: (string | number)[][];
+}
+
+/** Every tested market's headline accuracy, best improvement first */
+export interface MarketAccuracyResponse {
+  generated_at: string;
+  live_model: string;
+  benchmark: string;
+  min_train_years: number;
+  markets: { symbol: string; name: string; test_start: string; headline: BacktestHeadline }[];
+}
