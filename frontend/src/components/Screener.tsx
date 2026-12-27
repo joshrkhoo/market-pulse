@@ -17,6 +17,11 @@ interface ScreenerProps {
   onSelect: (symbol: string) => void;
 }
 
+// Calendar date in UTC so it doesn't shift a day in western time zones, e.g. "Dec 24"
+function formatDay(value: string): string {
+  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+}
+
 /**
  * Next-week volatility forecast; the arrow says choppier or calmer than the past month
  */
@@ -38,8 +43,8 @@ function VolatilityCell({ forecast }: { forecast: VolatilityForecast | undefined
               {formatVol(forecast.forecast_vol_1w)}
             </span>
           </span>
-          <span className="mt-1.5 block border-t border-line pt-1.5 text-[11px] text-ink-faint">
-            Swings expected to {rising ? "grow" : "shrink"} · data to {forecast.as_of}
+          <span className="mt-1.5 block whitespace-nowrap border-t border-line pt-1.5 text-[11px] text-ink-faint">
+            Swings expected to {rising ? "grow" : "shrink"} · data to {formatDay(forecast.as_of)}
           </span>
         </>
       }
