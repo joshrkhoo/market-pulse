@@ -22,6 +22,8 @@ from backend.app.models import (
     BacktestResponse,
     ComparisonResponse,
     HealthResponse,
+    MarketAccuracyResponse,
+    MarketBacktest,
     MarketHistoryResponse,
     MarketSnapshot,
     MarketsResponse,
@@ -29,7 +31,12 @@ from backend.app.models import (
     VolatilityResponse,
 )
 from backend.app.services.comparison import build_comparison
-from backend.app.services.volatility import load_backtest, load_volatility
+from backend.app.services.volatility import (
+    load_backtest,
+    load_market_accuracy,
+    load_market_backtest,
+    load_volatility,
+)
 from backend.app.services.yfinance_client import fetch_all_snapshots, fetch_history, fetch_snapshot
 
 # Create the FastAPI app
@@ -218,4 +225,22 @@ def get_volatility_backtest() -> BacktestResponse:
     response = load_backtest()
     if response is None:
         raise HTTPException(status_code=404, detail="No backtest results have been exported yet")
+    return response
+
+
+# One market's own backtest: realised volatility against the forecasts made for it
+@app.get("/api/volatility/market", response_model=MarketBacktest)
+def get_market_volatility(symbol: str = Query(..., description="Ticker, e.g. ^GSPC")) -> MarketBacktest:
+    response = load_market_backtest(symbol)
+    if response is None:
+        raise HTTPException(status_code=404, detail=f"No backtest for {symbol}")
+    return response
+
+
+# Headline accuracy of the forecasts on every tested market
+@app.get("/api/volatility/accuracy", response_model=MarketAccuracyResponse)
+def get_market_accuracy() -> MarketAccuracyResponse:
+    response = load_market_accuracy()
+    if response is None:
+        raise HTTPException(status_code=404, detail="No per-market backtests have been exported yet")
     return response

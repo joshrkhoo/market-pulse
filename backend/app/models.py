@@ -204,3 +204,61 @@ class BacktestResponse(BaseModel):
     yearly: list[BacktestYear]
     crash: list[BacktestPoint]
     recent: list[BacktestPoint]
+
+
+"""
+One market's walk-forward backtest: the live model against its benchmark on that market's own history.
+rows are [date, actual, benchmark, live model], annualised %, in the order given by columns.
+"""
+class MarketBacktest(BaseModel):
+    symbol: str
+    name: str
+    live_model: str
+    benchmark: str
+    horizon_days: int
+    test_start: str
+    test_end: str
+    forecasts: int
+    headline: BacktestHeadline
+    columns: list[str]
+    rows: list[list[str | float]]
+
+
+"""
+One row of the all-markets accuracy table
+"""
+class MarketAccuracy(BaseModel):
+    symbol: str
+    name: str
+    test_start: str
+    headline: BacktestHeadline
+
+
+class MarketAccuracyResponse(BaseModel):
+    generated_at: datetime
+    live_model: str
+    benchmark: str
+    min_train_years: int
+    markets: list[MarketAccuracy]
+
+
+"""
+File layout of backtest_markets.json, as written by the research pipeline
+"""
+class MarketBacktestEntry(BaseModel):
+    name: str
+    test_start: str
+    test_end: str
+    forecasts: int
+    headline: BacktestHeadline
+    columns: list[str]
+    rows: list[list[str | float]]
+
+
+class MarketBacktestFile(BaseModel):
+    generated_at: datetime
+    live_model: str
+    benchmark: str
+    horizon_days: int
+    min_train_years: int
+    markets: dict[str, MarketBacktestEntry]

@@ -3,7 +3,13 @@ import json
 from fastapi.testclient import TestClient
 
 from backend.app.main import app
-from backend.app.services.volatility import VOLATILITY_PATH, load_backtest, load_volatility
+from backend.app.services.volatility import (
+    VOLATILITY_PATH,
+    load_backtest,
+    load_market_accuracy,
+    load_market_backtest,
+    load_volatility,
+)
 
 client = TestClient(app)
 
@@ -43,3 +49,30 @@ def test_backtest_endpoint_serves_exported_results():
 
 def test_missing_backtest_returns_none(tmp_path):
     assert load_backtest(tmp_path / "missing.json") is None
+
+
+def test_market_backtest_endpoint_serves_one_market():
+    response = client.get("/api/volatility/market", params={"symbol": "^GSPC"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["symbol"] == "^GSPC"
+    assert body["columns"] == ["date", "actual", "HAR", "Ridge"]
+    assert len(body["rows"][0]) == len(body["columns"])
+    assert body["rows"][0][0] < body["rows"][-1][0]
+
+
+def test_market_backtest_unknown_symbol_is_404():
+    assert client.get("/api/volatility/market", params={"symbol": "NOPE"}).status_code == 404
+
+
+def test_accuracy_lists_markets_best_first():
+    response = client.get("/api/volatility/accuracy")
+    assert response.status_code == 200
+    gains = [row["headline"]["improvement_pct"] for row in response.json()["markets"]]
+    assert len(gains) > 1
+    assert gains == sorted(gains, reverse=True)
+
+
+def test_missing_market_backtests_return_none(tmp_path):
+    assert load_market_backtest("^GSPC", tmp_path / "missing.json") is None
+    assert load_market_accuracy(tmp_path / "missing.json") is None
