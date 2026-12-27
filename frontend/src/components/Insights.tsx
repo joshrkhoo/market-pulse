@@ -23,9 +23,13 @@ export function VolatilityOutlook({
   model: string | undefined;
   horizonDays: number | undefined;
 }) {
+  // Plain label for visitors; the model's name is in the tooltip and the accuracy panel
   const aside = model ? (
-    <span className="text-[11px] text-ink-faint">
-      {model} · next {horizonDays ?? 5} days
+    <span
+      className="cursor-help text-[11px] text-ink-faint underline decoration-dotted decoration-line-strong underline-offset-2"
+      title={`Machine-learning forecast from a ${model} regression on recent volatility, the day's high–low range and the VIX. ${model} beat five other models in a 21-year backtest.`}
+    >
+      ML forecast · next {horizonDays ?? 5} days
     </span>
   ) : null;
 
