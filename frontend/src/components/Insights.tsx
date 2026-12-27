@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import type { CategoryFilter, MarketSnapshot, VolatilityForecast } from "@/types/market";
 import { CATEGORY_FILTERS } from "@/types/market";
-import { formatReturn, formatVol } from "@/lib/format";
+import { formatDay, formatLevel, formatReturn, formatVol } from "@/lib/format";
 
 import { Panel, PanelTitle, Segmented, Skeleton, Tip } from "./ui";
 
@@ -46,17 +46,34 @@ export function VolatilityOutlook({
     );
   }
 
+  const days = horizonDays ?? 5;
   const rows = [
     { label: "Past month", value: forecast.realised_vol_1m, color: "bg-ink-faint" },
     { label: "Past week", value: forecast.realised_vol_1w, color: "bg-ink-soft" },
     { label: "Next week", value: forecast.forecast_vol_1w, color: "bg-ink" },
   ];
   const max = Math.max(...rows.map((row) => row.value)) || 1;
-  const rising = forecast.forecast_vol_1w > forecast.realised_vol_1m;
-  const change = ((forecast.forecast_vol_1w - forecast.realised_vol_1m) / forecast.realised_vol_1m) * 100;
-  // Annual vol → typical weekly / daily move: divide by √52 and √252
-  const weekly = (forecast.forecast_vol_1w / Math.sqrt(52)) * 100;
+
+  // The forecast is annualised; scale it to the horizon and to one day (√time rule)
+  const move = forecast.forecast_vol_1w * Math.sqrt(days / 252) * 100;
   const daily = (forecast.forecast_vol_1w / Math.sqrt(252)) * 100;
+  const last = market?.last ?? null;
+  const low = last !== null ? last * (1 - move / 100) : null;
+  const high = last !== null ? last * (1 + move / 100) : null;
+
+  // Compare with both past windows, so a forecast between them doesn't read as "calmer" or "choppier" outright
+  const next = forecast.forecast_vol_1w;
+  const aboveWeek = next > forecast.realised_vol_1w;
+  const aboveMonth = next > forecast.realised_vol_1m;
+  const pct = (base: number) => `${next >= base ? "+" : ""}${(((next - base) / base) * 100).toFixed(0)}%`;
+  const badge =
+    aboveWeek && aboveMonth
+      ? { text: "↗ Choppier than past week and month", tone: "bg-amber-400/10 text-amber-300" }
+      : !aboveWeek && !aboveMonth
+        ? { text: "↘ Calmer than past week and month", tone: "bg-sky-400/10 text-sky-300" }
+        : aboveWeek
+          ? { text: "Choppier than last week, calmer than last month", tone: "bg-raised text-ink-soft" }
+          : { text: "Calmer than last week, choppier than last month", tone: "bg-raised text-ink-soft" };
 
   return (
     <Panel className="p-4" delay={120}>
@@ -64,22 +81,48 @@ export function VolatilityOutlook({
       {market && (
         <p key={market.symbol} className="animate-fade-up mt-1 text-xs leading-relaxed text-ink-soft">
           How much <span className="font-medium text-ink">{market.name}</span> is expected to swing over the next{" "}
-          {horizonDays ?? 5} trading days.
+          {days} trading days.
         </p>
       )}
 
-      <div className="mt-3 flex items-end justify-between gap-3">
-        <div>
-          <div className="text-3xl font-semibold tracking-tight tabular-nums">{formatVol(forecast.forecast_vol_1w)}</div>
-          <div className="text-[11px] text-ink-faint">annualised forecast</div>
+      <div className="mt-3">
+        <Tip
+          className="cursor-help"
+          content={`Typical = one standard deviation: roughly 2 weeks in 3 should stay inside this range. Bigger moves still happen, especially around earnings or big news.`}
+        >
+          <span className="text-3xl font-semibold tracking-tight tabular-nums">±{move.toFixed(1)}%</span>
+        </Tip>
+        <div className="text-[11px] text-ink-faint">typical move over the next {days} days</div>
+        {low !== null && high !== null && (
+          <div className="mt-1 text-xs tabular-nums text-ink-soft">
+            ≈ {formatLevel(low)} – {formatLevel(high)}{" "}
+            <span className="text-ink-faint">
+              from {formatLevel(last)} {market?.kind === "index" ? "pts" : market?.currency}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-ink-faint">
+        <Tip
+          content={`Next week vs past week ${pct(forecast.realised_vol_1w)}, vs past month ${pct(forecast.realised_vol_1m)}`}
+          className={`cursor-help rounded-full px-2.5 py-1 font-medium ${badge.tone}`}
+        >
+          {badge.text}
+        </Tip>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-lg border border-line bg-canvas px-3 py-2">
+          <div className="text-[11px] text-ink-faint">Typical day</div>
+          <div className="text-sm tabular-nums">±{daily.toFixed(1)}%</div>
         </div>
         <Tip
-          content={`Forecast is ${change > 0 ? "+" : ""}${change.toFixed(0)}% vs the past month's volatility`}
-          className={`mb-1 cursor-help rounded-full px-2.5 py-1 text-[11px] font-medium ${
-            rising ? "bg-amber-400/10 text-amber-300" : "bg-sky-400/10 text-sky-300"
-          }`}
+          className="cursor-help rounded-lg border border-line bg-canvas px-3 py-2"
+          content="The same forecast scaled to a year, the way professionals quote volatility. It isn't the move expected this week."
         >
-          {rising ? "↗ Choppier" : "↘ Calmer"} than past month
+          <span className="block text-[11px] text-ink-faint">Annualised vol</span>
+          <span className="block text-sm tabular-nums">{formatVol(forecast.forecast_vol_1w)}</span>
         </Tip>
       </div>
 
@@ -96,21 +139,12 @@ export function VolatilityOutlook({
             <span className="text-right tabular-nums text-ink-soft">{formatVol(row.value)}</span>
           </div>
         ))}
+        <span className="text-[10px] text-ink-faint">All three annualised, so they compare like for like</span>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <div className="rounded-lg border border-line bg-canvas px-3 py-2">
-          <div className="text-[11px] text-ink-faint">Typical week</div>
-          <div className="text-sm tabular-nums">±{weekly.toFixed(1)}%</div>
-        </div>
-        <div className="rounded-lg border border-line bg-canvas px-3 py-2">
-          <div className="text-[11px] text-ink-faint">Typical day</div>
-          <div className="text-sm tabular-nums">±{daily.toFixed(2)}%</div>
-        </div>
-      </div>
       <p className="mt-3 text-[11px] leading-relaxed text-ink-faint">
         This is the size of swings, not their direction. Every market gets its own forecast from a model fitted
-        on its own price history, refreshed nightly (data to {forecast.as_of}).{" "}
+        on its own price history, refreshed nightly (data to {formatDay(forecast.as_of)}).{" "}
         <a href="#accuracy" className="text-ink-soft underline decoration-line-strong underline-offset-2 transition-colors hover:text-ink">
           How accurate is this?
         </a>
