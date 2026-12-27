@@ -54,9 +54,9 @@ Add up to six markets with the `+` beside each one. Pick **Local** to compare ea
 
 - **Three-column terminal layout**: watchlist on the left, the selected market in the centre, insights on the right. Below 1280px it collapses to two columns, and to one on phones
 - **Watchlist** of all 84 markets with live price, daily change and an open/closed dot. It has search (`/`), category chips with counts, and ↑/↓ keyboard navigation. Prices **flash green or red** when a refresh moves them
-- **Market detail**: large live quote, daily change, open/close, session status (e.g. `Closed · Opens Fri 09:30`), and the past-month vs next-week volatility
+- **Market detail**: large live quote, daily change, open/close, session status (e.g. `Closed · Opens Fri 09:30`), past-month annualised volatility and the typical move over the next 5 days
 - **Price chart** with ranges `1D`, `1W`, `1M`, `3M`, `6M`, `YTD`, `1Y`, `5Y`, `MAX`. It's an area chart coloured by the range's return, with a dashed line at the starting price and a hover readout
-- **Volatility outlook** for the selected market: the Ridge forecast for the next 5 trading days vs the past week and month, whether swings are expected to grow or shrink, and what that means as a typical weekly and daily move
+- **Volatility outlook** for the selected market: leads with the typical move over the next 5 trading days (e.g. ±5.8%) and the price range that implies, then the typical daily move, the annualised forecast, a comparison with both the past week and month, and annualised bars for like-for-like comparison
 - **Volatility history** for the selected market: realised volatility against the forecasts made for each week beforehand (out of sample), next week's forecast as a dot, an optional HAR overlay, `1Y`/`5Y`/`All` ranges, and that market's own accuracy
 - **Model performance panel**: headline backtest numbers, forecasts vs reality through the 2020 crash and the last 12 months, improvement by year, and a six-model table with significance tests
 - **Compare performance**: up to **6** markets rebased to 100 over any range. Chips double as the legend, the tooltip ranks markets at the hovered date, and return cards show local vs base-currency returns. On `1D`/`1W`, intraday bars share one clock, so Tokyo's session sits before New York's
