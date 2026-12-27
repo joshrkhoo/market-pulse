@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -15,7 +15,8 @@ import {
   YAxis,
 } from "recharts";
 
-import type { BacktestPoint, BacktestResponse } from "@/types/market";
+import type { BacktestPoint, BacktestResponse, MarketAccuracyResponse } from "@/types/market";
+import { getMarketAccuracy } from "@/lib/api";
 
 import { Panel, PanelTitle, Segmented, Skeleton } from "./ui";
 
@@ -119,6 +120,15 @@ function ForecastChart({ points, live, benchmark, monthly }: { points: BacktestP
  */
 export function ModelPerformance({ backtest }: { backtest: BacktestResponse | null }) {
   const [view, setView] = useState<View>("crash");
+  const [accuracy, setAccuracy] = useState<MarketAccuracyResponse | null>(null);
+
+  // Per-market results only add a sentence here, so a failure just leaves it out
+  useEffect(() => {
+    getMarketAccuracy()
+      .then(setAccuracy)
+      .catch(() => setAccuracy(null));
+  }, []);
+  const beat = accuracy?.markets.filter((market) => market.headline.improvement_pct > 0).length ?? 0;
 
   if (!backtest) {
     return (
@@ -152,6 +162,16 @@ export function ModelPerformance({ backtest }: { backtest: BacktestResponse | nu
           {backtest.name}, the market with the longest clean history. Every year was predicted using only data from
           before it. {live} won, so the same {live} model now runs for every market on the dashboard, fitted
           separately on each one&apos;s own history.
+          {accuracy && (
+            <>
+              {" "}
+              Tested the same way on each market, it beat {accuracy.benchmark} on{" "}
+              <span className="text-ink-soft">
+                {beat} of {accuracy.markets.length}
+              </span>
+              . Pick any market to see its own record in Volatility history.
+            </>
+          )}
         </p>
       </div>
 
