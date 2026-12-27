@@ -5,6 +5,7 @@ Next-week volatility forecasting: run the walk-forward experiment, or export liv
     python -m research.volatility run --symbol XLK    # any ticker in the store
     python -m research.volatility export              # forecasts for every ticker -> API JSON
     python -m research.volatility export-backtest     # saved S&P 500 results -> API JSON for the site
+    python -m research.volatility backtest-markets    # Ridge vs HAR on every ticker -> API JSON
 
 See research/README.md ("Volatility forecaster") for the method and results.
 """
@@ -277,6 +278,82 @@ def export_backtest(symbol: str = "^GSPC", path: Path = BACKTEST_PATH) -> dict:
     return payload
 
 
+# Per-market backtest: lighter than the S&P 500 study (only the live model and its baselines),
+# with a shorter first training window so younger tickers still get tested years
+MARKET_BACKTEST_PATH = EXPORT_PATH.with_name("backtest_markets.json")
+MARKET_MODELS = ("Naive", BENCHMARK, LIVE_MODEL)
+MARKET_MIN_TRAIN_YEARS = 5
+
+
+def market_predictions(
+    prices: pd.DataFrame, symbol: str, min_train_years: int = MARKET_MIN_TRAIN_YEARS
+) -> pd.DataFrame | None:
+    """Walk-forward forecasts of the live model and its baselines for one ticker, or None if too short."""
+    frame, feature_list = prepare(prices, symbol)
+    labelled = frame.dropna(subset=feature_list + ["y", "r"])
+    folds = splits.walk_forward(labelled.index, min_train_years=min_train_years, gap=F.HORIZON)
+    if not folds:
+        return None
+    factories = {name: make for name, make in model_factories(labelled, feature_list).items() if name in MARKET_MODELS}
+    return evaluate.walk_forward_predictions(labelled, factories, folds, horizon=F.HORIZON)
+
+
+def market_payload(predictions: pd.DataFrame, live_model: str = LIVE_MODEL, benchmark: str = BENCHMARK) -> dict:
+    """
+    One ticker's backtest for the dashboard: headline scores, plus forecast-vs-actual rows
+    (daily for the last year, every week before that, to keep the file small).
+    """
+    names = [name for name in MARKET_MODELS if name in predictions]
+    live = evaluate.summary(predictions, names, benchmark=benchmark).loc[live_model]
+    vol = (F.annualise(predictions[["actual", benchmark, live_model]]) * 100).round(1)
+    abs_error = (vol[live_model] - vol["actual"]).abs()
+
+    older, recent = vol.iloc[:-RECENT_DAYS], vol.iloc[-RECENT_DAYS:]
+    sampled = pd.concat([older.iloc[:: F.WEEK], recent])
+    rows = [[day.date().isoformat(), *map(float, values)] for day, values in zip(sampled.index, sampled.to_numpy())]
+    return {
+        "test_start": predictions.index[0].date().isoformat(),
+        "test_end": predictions.index[-1].date().isoformat(),
+        "forecasts": int(len(predictions)),
+        "headline": {
+            "improvement_pct": round(float(-live["vs_benchmark_pct"]), 2),
+            "years_beating_benchmark": int(live["years_beating_benchmark"]),
+            "years": int(live["years"]),
+            "median_abs_error_pts": round(float(abs_error.median()), 2),
+            "dm_p": None if pd.isna(live["dm_p"]) else round(float(live["dm_p"]), 4),
+        },
+        "columns": ["date", "actual", benchmark, live_model],
+        "rows": rows,
+    }
+
+
+def export_market_backtests(path: Path = MARKET_BACKTEST_PATH) -> dict:
+    """Backtest every published ticker and write the per-market JSON the API serves."""
+    from backend.app.config import INSTRUMENT_BY_SYMBOL
+
+    prices = data.load_prices()
+    markets = {}
+    for symbol in data.default_symbols():
+        if symbol in SKIP_LIVE:
+            continue
+        predictions = market_predictions(prices, symbol)
+        if predictions is None or predictions.empty:
+            continue
+        instrument = INSTRUMENT_BY_SYMBOL.get(symbol)
+        markets[symbol] = {"name": instrument.name if instrument else symbol, **market_payload(predictions)}
+    payload = {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "live_model": LIVE_MODEL,
+        "benchmark": BENCHMARK,
+        "horizon_days": F.HORIZON,
+        "min_train_years": MARKET_MIN_TRAIN_YEARS,
+        "markets": markets,
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
+    return payload
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Next-week volatility forecasting")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -290,6 +367,8 @@ def main(argv: list[str] | None = None) -> int:
     backtest_cmd = sub.add_parser("export-backtest", help="saved experiment -> dashboard backtest JSON")
     backtest_cmd.add_argument("--symbol", default="^GSPC")
     backtest_cmd.add_argument("--out", type=Path, default=BACKTEST_PATH)
+    markets_cmd = sub.add_parser("backtest-markets", help="Ridge vs HAR on every ticker -> API JSON")
+    markets_cmd.add_argument("--out", type=Path, default=MARKET_BACKTEST_PATH)
     args = parser.parse_args(argv)
 
     pd.set_option("display.width", 140)
@@ -308,6 +387,9 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "export-backtest":
         payload = export_backtest(args.symbol, args.out)
         print(f"Wrote {payload['forecasts']} backtest forecasts for {payload['symbol']} to {args.out}")
+    elif args.command == "backtest-markets":
+        payload = export_market_backtests(args.out)
+        print(f"Wrote backtests for {len(payload['markets'])} markets to {args.out}")
     return 0
 
 

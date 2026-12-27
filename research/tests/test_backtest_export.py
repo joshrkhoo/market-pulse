@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from research.volatility import backtest_payload
+from research.volatility import backtest_payload, market_payload
 
 
 def _fake_experiment():
@@ -55,3 +55,17 @@ def test_backtest_payload_series_are_annualised_percent():
     # 0.5e-4..2e-4 daily variance is roughly 11%..22% a year
     assert 10 < point["actual"] < 23
     assert point["HAR"] > point["Ridge"] > point["actual"]
+
+
+def test_market_payload_samples_old_rows_weekly_and_keeps_last_year_daily():
+    _, _, predictions = _fake_experiment()
+    predictions["Naive"] = predictions["actual"] * 1.5
+    payload = market_payload(predictions)
+    assert payload["columns"] == ["date", "actual", "HAR", "Ridge"]
+    older = len(predictions) - 252
+    assert len(payload["rows"]) == len(range(0, older, 5)) + 252
+    assert payload["rows"][-1][0] == predictions.index[-1].date().isoformat()
+    # Ridge tracks actual more closely than HAR in the fake data, so it should score better
+    assert payload["headline"]["improvement_pct"] > 0
+    date, actual, har, ridge = payload["rows"][0]
+    assert har > ridge > actual

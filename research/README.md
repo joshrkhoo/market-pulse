@@ -255,6 +255,7 @@ python -m research.volatility run                # S&P 500 experiment (~1 min) -
 python -m research.volatility run --symbol XLK   # any ticker in the store
 python -m research.volatility export             # live forecasts -> backend/app/data/volatility.json
 python -m research.volatility export-backtest    # saved results -> backend/app/data/backtest.json (site accuracy panel)
+python -m research.volatility backtest-markets   # Ridge vs HAR on every ticker -> backend/app/data/backtest_markets.json
 ```
 
 ### The target
