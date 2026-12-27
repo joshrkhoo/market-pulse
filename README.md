@@ -57,6 +57,7 @@ Add up to six markets with the `+` beside each one. Pick **Local** to compare ea
 - **Market detail**: large live quote, daily change, open/close, session status (e.g. `Closed · Opens Fri 09:30`), and the past-month vs next-week volatility
 - **Price chart** with ranges `1D`, `1W`, `1M`, `3M`, `6M`, `YTD`, `1Y`, `5Y`, `MAX`. It's an area chart coloured by the range's return, with a dashed line at the starting price and a hover readout
 - **Volatility outlook** for the selected market: the Ridge forecast for the next 5 trading days vs the past week and month, whether swings are expected to grow or shrink, and what that means as a typical weekly and daily move
+- **Volatility history** for the selected market: realised volatility against the forecasts made for each week beforehand (out of sample), next week's forecast as a dot, an optional HAR overlay, `1Y`/`5Y`/`All` ranges, and that market's own accuracy
 - **Model performance panel**: headline backtest numbers, forecasts vs reality through the 2020 crash and the last 12 months, improvement by year, and a six-model table with significance tests
 - **Compare performance**: up to **6** markets rebased to 100 over any range. Chips double as the legend, the tooltip ranks markets at the hovered date, and return cards show local vs base-currency returns. On `1D`/`1W`, intraday bars share one clock, so Tokyo's session sits before New York's
 - **Screener**: sortable table of the current group (last, open, day %, past-month volatility, next-week forecast, session)
@@ -178,10 +179,16 @@ The API serves them from that file at `/api/volatility`, so no model ever runs i
 request. The experiment's results are exported once to `backtest.json` and served at
 `/api/volatility/backtest`. They power the site's **How accurate are the forecasts?** panel.
 
+Every other market is backtested too, with a lighter run (Ridge vs HAR and naive, at least
+5 years of training before the first test year). Ridge beats HAR on **71 of 80** markets,
+63 of them significantly; the median gain is 13%. Gold and copper are the clear exceptions.
+These results feed the **Volatility history** chart for whichever market is selected.
+
 ```bash
 python -m research.volatility run               # rerun the S&P 500 experiment (~1 min)
 python -m research.volatility export            # refresh the live forecasts
 python -m research.volatility export-backtest   # refresh the site's accuracy panel from the saved results
+python -m research.volatility backtest-markets  # backtest every market for the volatility chart (~5 min)
 ```
 
 Full explanation, design decisions, results and limitations: **[research/README.md](research/README.md)**.
@@ -197,6 +204,7 @@ market-pulse/
 │   ├── cache.py          # Tiny in-memory TTL cache
 │   ├── data/volatility.json    # Forecasts written by the nightly workflow
 │   ├── data/backtest.json      # Walk-forward results for the accuracy panel
+│   ├── data/backtest_markets.json  # Per-market backtests for the volatility chart
 │   └── services/
 │       ├── yfinance_client.py  # Snapshots + history from Yahoo
 │       ├── market_hours.py     # Open/closed from regular session hours
@@ -209,6 +217,7 @@ market-pulse/
 │   ├── Dashboard.tsx     # State, polling and the three-column layout
 │   ├── Watchlist.tsx     # Search, category chips, keyboard nav, price flashes
 │   ├── MarketDetail.tsx  # Big quote, stats strip, range picker + MarketChart
+│   ├── VolatilityHistory.tsx  # Selected market: realised vs forecast volatility
 │   ├── Insights.tsx      # Volatility outlook, top movers, breadth, exchanges
 │   ├── ComparePanel.tsx  # Compare set, pickers + ComparisonChart
 │   ├── ModelPerformance.tsx  # Backtest evidence for the forecasts
@@ -273,6 +282,8 @@ Live dashboard: [https://market-pulse.joshrkhoo.com/](https://market-pulse.joshr
 | `GET` | `/api/markets/history?symbol=^GSPC&period=1M` | Historical close series (native currency) |
 | `GET` | `/api/markets/compare?period=3M&perspective=base&base_currency=USD&symbols=^GSPC,^HSI` | Rebase each symbol to 100 (`perspective=local` per-currency, or `base` after FX) |
 | `GET` | `/api/volatility` | Next-week volatility forecasts per ticker (precomputed nightly; see Research pipeline) |
+| `GET` | `/api/volatility/market?symbol=` | One market's backtest: realised vs forecast volatility over time, plus its headline accuracy |
+| `GET` | `/api/volatility/accuracy` | Headline accuracy for every tested market, best first |
 | `GET` | `/api/volatility/backtest` | Walk-forward accuracy of the forecasts on the S&P 500: headline numbers, per-model and per-year scores, chart series |
 
 Supported single-asset chart periods: `1D`, `1W`, `1M`, `3M`, `1Y`, `MAX`.  
