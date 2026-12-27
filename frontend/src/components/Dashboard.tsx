@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getBacktest, getMarketComparison, getMarketHistory, getMarkets, getVolatility } from "@/lib/api";
+import { getBacktest, getMarketBacktest, getMarketComparison, getMarketHistory, getMarkets, getVolatility } from "@/lib/api";
 import { formatTimestamp } from "@/lib/format";
 import type {
   BacktestResponse,
+  MarketBacktest,
   CategoryFilter as CategoryFilterValue,
   ComparisonResponse,
   ComparisonView,
@@ -29,6 +30,7 @@ import {
 import { ComparePanel } from "./ComparePanel";
 import { MarketBreadth, Sessions, TopMovers, VolatilityOutlook } from "./Insights";
 import { MarketDetail } from "./MarketDetail";
+import { VolatilityHistory } from "./VolatilityHistory";
 import { ModelPerformance } from "./ModelPerformance";
 import { Screener } from "./Screener";
 import { TopBar } from "./TopBar";
@@ -66,6 +68,8 @@ export function Dashboard() {
   // Forecasts change once a day, so they're fetched once on load and not polled
   const [volatility, setVolatility] = useState<VolatilityResponse | null>(null);
   const [backtest, setBacktest] = useState<BacktestResponse | null>(null);
+  // The selected market's own backtest; null response means it wasn't tested
+  const [marketBacktest, setMarketBacktest] = useState<{ symbol: string; response: MarketBacktest | null } | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilterValue>(DEFAULT_CATEGORY_FILTER);
   const [query, setQuery] = useState("");
   // Which quotes moved on the last refresh, so their prices can flash green or red
@@ -194,6 +198,22 @@ export function Dashboard() {
     };
   }, [selectedSymbol, period]);
 
+  // Load the selected market's volatility backtest; untested markets come back as null
+  useEffect(() => {
+    let cancelled = false;
+    getMarketBacktest(selectedSymbol)
+      .then((response) => response as MarketBacktest | null)
+      .catch(() => null)
+      .then((response) => {
+        if (!cancelled) {
+          setMarketBacktest({ symbol: selectedSymbol, response });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSymbol]);
+
   /**
    * Load the rebase comparison for the ticked markets, selected period, and perspective.
    * "local" rebases each in its own currency; a currency converts via FX first.
@@ -268,6 +288,7 @@ export function Dashboard() {
   }, [secondsUntilRefresh, loadMarkets, selectedSymbol, period]);
 
   const historyLoading = history === null || history.symbol !== selectedSymbol || history.period !== period;
+  const marketBacktestLoading = marketBacktest?.symbol !== selectedSymbol;
   const comparisonLoading = compareSymbols.length > 0 && loadedComparison?.key !== comparisonKey;
   const comparison = loadedComparison?.response ?? null;
 
@@ -338,6 +359,13 @@ export function Dashboard() {
             onToggleCompare={toggleCompare}
             tick={ticks[selectedSymbol]}
             tickId={tickId}
+          />
+          <VolatilityHistory
+            symbol={selectedSymbol}
+            market={selectedMarket}
+            backtest={marketBacktest?.response ?? null}
+            loading={marketBacktestLoading}
+            forecast={volatility?.markets[selectedSymbol]}
           />
           {/* Below xl the right column drops under the page, so keep the outlook next to the chart */}
           <div className="xl:hidden">
