@@ -348,4 +348,53 @@ local vs base return perspectives.
 - Deploys are path-filtered: Railway (`railway.json`) only redeploys the API when `backend/` or `requirements.txt` change, including the nightly forecast commit. Vercel (`frontend/vercel.json`) only rebuilds the site when `frontend/` changes.
 - Index levels are not directly comparable across markets; add them to the **compare chart** (rebased to 100) or use percentage returns.
 - On the compare chart, **local return** is native-currency performance only; **base-currency return** includes FX. Conversion runs before rebasing. This is not labelled as realised return.
-- The compare chart's **return perspective** and base currency are scoped to that chart (default USD). Picking **Local** applies no FX, so the return cards show only the native-currency return. The single-asset chart stays in each asset’s native currency.
+- The compare chart's **return perspective** and base currency are scoped to that chart (default USD). Picking **Local** applies no FX, so the returns on the chips are native-currency only. The single-asset chart stays in each asset’s native currency.
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| **Volatility** | How much a market swings, as the annualised standard deviation of daily returns. 20% means a typical year's move is about ±20%; divide by √52 (~7) for a typical week and √252 (~16) for a typical day. It measures the size of moves, not their direction |
+| **Realised volatility** | Volatility measured from returns that have already happened, here over the past week or month, or the week after a forecast was made |
+| **Log return** | `ln(today / yesterday)`. Close to the simple % change for small moves, but adds up across days, which is why the models use it. The site shows simple % to users |
+| **Rebased to 100** | Every line in the compare chart starts at 100, so 110 means +10% since the start of the range, whatever the market's price level |
+| **Local vs base-currency return** | Local: the market's return in its own currency. Base currency: converted into e.g. USD first, so currency moves are included |
+| **Out of sample / walk-forward** | Each year is forecast by models trained only on earlier years, then the window rolls forward. Every forecast in the accuracy charts was made without seeing the future |
+| **Look-ahead bias** | Accidentally letting a model use information it couldn't have had at the time. Walk-forward testing and the purge gap prevent it |
+| **Purge gap** | Rows dropped from the end of each training set, because their 5-day targets overlap the test period |
+| **HAR** | Heterogeneous Autoregressive model: a regression of next week's volatility on the past day, week and month. The standard benchmark |
+| **GARCH** | Classic econometric model where today's variance depends on yesterday's shock and yesterday's variance |
+| **Ridge** | Linear regression with a penalty that shrinks coefficients, so it doesn't overreact to noise. The live model on the site |
+| **LightGBM** | Gradient-boosted decision trees: a flexible machine-learning model, tested as a competitor |
+| **Naive** | "Next week will look like last week." The floor every model has to beat |
+| **Parkinson variance** | A volatility estimate from the day's high–low range, less noisy than close-to-close returns |
+| **VIX** | Cboe's index of the S&P 500's expected 30-day volatility, implied by option prices. Used as a model input |
+| **QLIKE** | The main error score for volatility forecasts. Lower is better, and it punishes under-predicting risk more than over-predicting it |
+| **RMSE (vol pts)** | Root-mean-square forecast error, in percentage points of annualised volatility |
+| **Diebold–Mariano test** | A test of whether one model's forecast errors are significantly smaller than another's, or the gap could be luck (p < 0.05 = significant) |
+
+## Sources
+
+**Data**
+
+- Prices, FX rates and the VIX: [Yahoo Finance](https://finance.yahoo.com/), through the [yfinance](https://github.com/ranaroussi/yfinance) library. Quotes are delayed, and Yahoo's terms apply to the data
+- The VIX is calculated and published by [Cboe Global Markets](https://www.cboe.com/tradable_products/vix/)
+
+**Methods**
+
+- Corsi, F. (2009). A simple approximate long-memory model of realized volatility. *Journal of Financial Econometrics*, 7(2), 174–196. (HAR)
+- Bollerslev, T. (1986). Generalized autoregressive conditional heteroskedasticity. *Journal of Econometrics*, 31(3), 307–327. (GARCH)
+- Hoerl, A. E., & Kennard, R. W. (1970). Ridge regression: Biased estimation for nonorthogonal problems. *Technometrics*, 12(1), 55–67.
+- Ke, G., et al. (2017). LightGBM: A highly efficient gradient boosting decision tree. *Advances in Neural Information Processing Systems*, 30.
+- Parkinson, M. (1980). The extreme value method for estimating the variance of the rate of return. *Journal of Business*, 53(1), 61–65.
+- Duan, N. (1983). Smearing estimate: A nonparametric retransformation method. *Journal of the American Statistical Association*, 78(383), 605–610. (log-model correction)
+- Patton, A. J. (2011). Volatility forecast comparison using imperfect volatility proxies. *Journal of Econometrics*, 160(1), 246–256. (QLIKE)
+- Diebold, F. X., & Mariano, R. S. (1995). Comparing predictive accuracy. *Journal of Business & Economic Statistics*, 13(3), 253–263.
+- López de Prado, M. (2018). *Advances in Financial Machine Learning*. Wiley. (purging overlapping labels in time-series validation)
+
+**Software**
+
+- Backend: [FastAPI](https://fastapi.tiangolo.com/), [pandas](https://pandas.pydata.org/), [Pydantic](https://docs.pydantic.dev/)
+- Research: [scikit-learn](https://scikit-learn.org/), [LightGBM](https://lightgbm.readthedocs.io/), [arch](https://arch.readthedocs.io/) (GARCH), [NumPy](https://numpy.org/), [PyArrow](https://arrow.apache.org/docs/python/), [Matplotlib](https://matplotlib.org/)
+- Frontend: [Next.js](https://nextjs.org/), [React](https://react.dev/), [Tailwind CSS](https://tailwindcss.com/), [Recharts](https://recharts.org/)
+- Hosting: [Vercel](https://vercel.com/) (site) and [Railway](https://railway.com/) (API)
