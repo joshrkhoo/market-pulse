@@ -35,6 +35,26 @@ import { TopBar } from "./TopBar";
 import { Panel } from "./ui";
 import { Watchlist, type Ticks } from "./Watchlist";
 
+/**
+ * Fetch one market's history; a failed request comes back as a response carrying the error
+ */
+async function fetchHistory(symbol: string, period: Period): Promise<MarketHistoryResponse> {
+  try {
+    return await getMarketHistory(symbol, period);
+  } catch (error) {
+    return {
+      symbol,
+      name: symbol,
+      kind: "index",
+      period,
+      currency: "",
+      points: [],
+      fetched_at: new Date().toISOString(),
+      error: error instanceof Error ? error.message : "Failed to load history",
+    };
+  }
+}
+
 // Seconds before retrying when the very first snapshot request fails
 const FIRST_LOAD_RETRY_SECONDS = 5;
 
@@ -56,7 +76,6 @@ export function Dashboard() {
   const [selectedSymbol, setSelectedSymbol] = useState(DEFAULT_SYMBOL);
   const [period, setPeriod] = useState<Period>("1M");
   const [history, setHistory] = useState<MarketHistoryResponse | null>(null);
-  const [historyLoading, setHistoryLoading] = useState(false);
 
   // Comparison chart state (scoped to this section, not a global UI setting)
   const [comparePeriod, setComparePeriod] = useState<Period>("3M");
@@ -64,12 +83,13 @@ export function Dashboard() {
   const [compareView, setCompareView] = useState<ComparisonView>(DEFAULT_BASE_CURRENCY);
   // Markets explicitly ticked for comparison (starts with the core indices)
   const [compareSymbols, setCompareSymbols] = useState<string[]>(DEFAULT_COMPARE_SYMBOLS);
-  const [comparison, setComparison] = useState<ComparisonResponse | null>(null);
-  const [comparisonLoading, setComparisonLoading] = useState(false);
+  // The last comparison response, tagged with the request it answers
+  const [loadedComparison, setLoadedComparison] = useState<{ key: string; response: ComparisonResponse } | null>(null);
 
   // Map the single UI selection onto the API's perspective + base currency
   const perspective = compareView === LOCAL_VIEW ? "local" : "base";
   const baseCurrency = compareView === LOCAL_VIEW ? DEFAULT_BASE_CURRENCY : compareView;
+  const comparisonKey = `${comparePeriod}|${perspective}|${baseCurrency}|${compareSymbols.join(",")}`;
 
   /**
    * Toggle a market in/out of the comparison set, capped at MAX_COMPARISON_SYMBOLS
@@ -100,20 +120,15 @@ export function Dashboard() {
   }, []);
 
   /**
-   * A function to load the markets.
-   * silent=true is used by auto-refresh so the table does not flash a loading state.
+   * Fetch every market's snapshot. All state updates happen after the request returns,
+   * so effects can call this directly; the manual Refresh button sets the spinner itself.
    */
   const loadMarkets = useCallback(
-    async (silent = false) => {
+    async () => {
       if (refreshInFlight.current) {
         return;
       }
       refreshInFlight.current = true;
-
-      if (!silent) {
-        setMarketsLoading(true);
-      }
-      setMarketsError(null);
 
       try {
         const response = await getMarkets();
@@ -130,6 +145,7 @@ export function Dashboard() {
         setTickId((id) => id + 1);
         setMarkets(response.markets);
         setFetchedAt(response.fetched_at);
+        setMarketsError(null);
         markQuotesFresh();
       } catch (error) {
         setMarketsError(error instanceof Error ? error.message : "Failed to load markets");
@@ -137,48 +153,21 @@ export function Dashboard() {
         setSecondsUntilRefresh(marketsRef.current.length === 0 ? FIRST_LOAD_RETRY_SECONDS : MARKET_POLL_SECONDS);
       } finally {
         refreshInFlight.current = false;
-        if (!silent) {
-          setMarketsLoading(false);
-        }
+        setMarketsLoading(false);
       }
     },
     [markQuotesFresh],
   );
 
-  /**
-   * A function to load the history.
-   * A history is a list of price points. silent=true skips the chart loading placeholder.
-   */
-  const loadHistory = useCallback(
-    async (symbol: string, selectedPeriod: Period, silent = false) => {
-      if (!silent) {
-        setHistoryLoading(true);
-      }
-      try {
-        const response = await getMarketHistory(symbol, selectedPeriod);
-        setHistory(response);
-      } catch (error) {
-        setHistory({
-          symbol,
-          name: symbol,
-          kind: "index",
-          period: selectedPeriod,
-          currency: "",
-          points: [],
-          fetched_at: new Date().toISOString(),
-          error: error instanceof Error ? error.message : "Failed to load history",
-        });
-      } finally {
-        if (!silent) {
-          setHistoryLoading(false);
-        }
-      }
-    },
-    [],
-  );
-
-  useEffect(() => {
+  const refreshNow = useCallback(() => {
+    setMarketsLoading(true);
     void loadMarkets();
+  }, [loadMarkets]);
+
+  // First load, started from a callback: the lint rule can't see that loadMarkets only sets state after it awaits
+  useEffect(() => {
+    const id = window.setTimeout(() => void loadMarkets(), 0);
+    return () => window.clearTimeout(id);
   }, [loadMarkets]);
 
   useEffect(() => {
@@ -192,51 +181,49 @@ export function Dashboard() {
       .catch(() => setBacktest(null));
   }, []);
 
+  // Load the selected market's history; a response for an older selection is dropped
   useEffect(() => {
-    void loadHistory(selectedSymbol, period);
-  }, [selectedSymbol, period, loadHistory]);
+    let cancelled = false;
+    void fetchHistory(selectedSymbol, period).then((response) => {
+      if (!cancelled) {
+        setHistory(response);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSymbol, period]);
 
   /**
    * Load the rebase comparison for the ticked markets, selected period, and perspective.
    * "local" rebases each in its own currency; a currency converts via FX first.
    */
   useEffect(() => {
-    // Nothing ticked: clear the chart and skip the request
+    // Nothing ticked: the panel shows its empty state, so there's nothing to fetch
     if (compareSymbols.length === 0) {
-      setComparison(null);
-      setComparisonLoading(false);
       return;
     }
-
     let cancelled = false;
-    setComparisonLoading(true);
     void getMarketComparison(comparePeriod, baseCurrency, perspective, compareSymbols)
+      .catch(
+        (error): ComparisonResponse => ({
+          base_currency: baseCurrency,
+          perspective,
+          period: comparePeriod,
+          series: [],
+          fetched_at: new Date().toISOString(),
+          error: error instanceof Error ? error.message : "Failed to load comparison",
+        }),
+      )
       .then((response) => {
         if (!cancelled) {
-          setComparison(response);
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setComparison({
-            base_currency: baseCurrency,
-            perspective,
-            period: comparePeriod,
-            series: [],
-            fetched_at: new Date().toISOString(),
-            error: error instanceof Error ? error.message : "Failed to load comparison",
-          });
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setComparisonLoading(false);
+          setLoadedComparison({ key: comparisonKey, response });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [comparePeriod, baseCurrency, perspective, compareSymbols]);
+  }, [comparePeriod, baseCurrency, perspective, compareSymbols, comparisonKey]);
 
   /**
    * Tick once per second: advance "updated X ago" and the refresh countdown.
@@ -269,11 +256,20 @@ export function Dashboard() {
       return;
     }
 
-    void loadMarkets(true);
+    void loadMarkets();
     if (period === "1D") {
-      void loadHistory(selectedSymbol, period, true);
+      // Keep the intraday chart current, unless the user has moved on while it loaded
+      void fetchHistory(selectedSymbol, period).then((response) =>
+        setHistory((current) =>
+          current?.symbol === response.symbol && current.period === response.period ? response : current,
+        ),
+      );
     }
-  }, [secondsUntilRefresh, loadMarkets, loadHistory, selectedSymbol, period]);
+  }, [secondsUntilRefresh, loadMarkets, selectedSymbol, period]);
+
+  const historyLoading = history === null || history.symbol !== selectedSymbol || history.period !== period;
+  const comparisonLoading = compareSymbols.length > 0 && loadedComparison?.key !== comparisonKey;
+  const comparison = loadedComparison?.response ?? null;
 
   const selectedMarket = markets.find((market) => market.symbol === selectedSymbol);
   const colors = compareColors(compareSymbols);
@@ -298,7 +294,7 @@ export function Dashboard() {
         hasData={fetchedAt !== null}
         secondsSinceUpdate={secondsSinceUpdate}
         secondsUntilRefresh={secondsUntilRefresh}
-        onRefresh={() => void loadMarkets()}
+        onRefresh={refreshNow}
       />
 
       {marketsError && (
