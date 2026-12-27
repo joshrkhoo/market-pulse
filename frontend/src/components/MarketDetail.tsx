@@ -121,11 +121,12 @@ export function MarketDetail({
             <Stat label="Open">{market ? formatLevel(market.open) : "—"}</Stat>
             <Stat label="Close">{market ? formatLevel(market.close) : "—"}</Stat>
             <Stat label="Quote">{market ? quoteNoun(market.kind) : "—"}</Stat>
-            <Stat label="Vol · past month">{formatVol(forecast?.realised_vol_1m)}</Stat>
-            <Stat label="Vol · next week">
+            <Stat label="Ann. vol · 1M">{formatVol(forecast?.realised_vol_1m)}</Stat>
+            {/* Same headline as the outlook card: the typical move over the forecast horizon, not annualised */}
+            <Stat label="Typical move · 5D">
               {forecast ? (
                 <span className={rising ? "text-amber-300" : "text-sky-300"}>
-                  {rising ? "↗" : "↘"} {formatVol(forecast.forecast_vol_1w)}
+                  {rising ? "↗" : "↘"} ±{(forecast.forecast_vol_1w * Math.sqrt(5 / 252) * 100).toFixed(1)}%
                 </span>
               ) : (
                 "—"
