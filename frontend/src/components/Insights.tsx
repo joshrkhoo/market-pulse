@@ -6,7 +6,7 @@ import type { CategoryFilter, MarketSnapshot, VolatilityForecast } from "@/types
 import { CATEGORY_FILTERS } from "@/types/market";
 import { formatReturn, formatVol } from "@/lib/format";
 
-import { Panel, PanelTitle, Segmented, Skeleton } from "./ui";
+import { Panel, PanelTitle, Segmented, Skeleton, Tip } from "./ui";
 
 /**
  * The selected market's volatility: past month and week vs the model's next-week forecast,
@@ -25,12 +25,12 @@ export function VolatilityOutlook({
 }) {
   // Plain label for visitors; the model's name is in the tooltip and the accuracy panel
   const aside = model ? (
-    <span
+    <Tip
       className="cursor-help text-[11px] text-ink-faint underline decoration-dotted decoration-line-strong underline-offset-2"
-      title={`Machine-learning forecast from a ${model} regression on recent volatility, the day's high–low range and the VIX. ${model} beat five other models in a 21-year backtest.`}
+      content={`Machine-learning forecast from a ${model} regression on recent volatility, the day's high–low range and the VIX. ${model} beat five other models in a 21-year backtest.`}
     >
       ML forecast · next {horizonDays ?? 5} days
-    </span>
+    </Tip>
   ) : null;
 
   if (!forecast) {
@@ -73,14 +73,14 @@ export function VolatilityOutlook({
           <div className="text-3xl font-semibold tracking-tight tabular-nums">{formatVol(forecast.forecast_vol_1w)}</div>
           <div className="text-[11px] text-ink-faint">annualised forecast</div>
         </div>
-        <span
-          title={`Forecast is ${change > 0 ? "+" : ""}${change.toFixed(0)}% vs the past month's volatility`}
-          className={`mb-1 rounded-md px-2 py-1 text-[11px] font-medium ${
+        <Tip
+          content={`Forecast is ${change > 0 ? "+" : ""}${change.toFixed(0)}% vs the past month's volatility`}
+          className={`mb-1 cursor-help rounded-full px-2.5 py-1 text-[11px] font-medium ${
             rising ? "bg-amber-400/10 text-amber-300" : "bg-sky-400/10 text-sky-300"
           }`}
         >
           {rising ? "↗ Choppier" : "↘ Calmer"} than past month
-        </span>
+        </Tip>
       </div>
 
       <div className="mt-4 flex flex-col gap-2.5">

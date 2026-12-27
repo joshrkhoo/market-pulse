@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { MarketSnapshot, VolatilityForecast } from "@/types/market";
 import { formatLevel, formatReturn, formatVol } from "@/lib/format";
 
-import { Panel, PanelTitle } from "./ui";
+import { Panel, PanelTitle, Tip } from "./ui";
 
 type SortKey = "name" | "last" | "change" | "vol" | "forecast";
 
@@ -24,17 +24,29 @@ function VolatilityCell({ forecast }: { forecast: VolatilityForecast | undefined
   if (!forecast) return <span className="text-ink-faint">—</span>;
   const rising = forecast.forecast_vol_1w > forecast.realised_vol_1m;
   return (
-    <span
-      title={`Past month ${formatVol(forecast.realised_vol_1m)} · past week ${formatVol(
-        forecast.realised_vol_1w,
-      )} · next week ${formatVol(forecast.forecast_vol_1w)}: swings expected to ${
-        rising ? "grow" : "shrink"
-      } (data to ${forecast.as_of})`}
-      className="whitespace-nowrap"
+    <Tip
+      className="cursor-help whitespace-nowrap"
+      content={
+        <>
+          <span className="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 tabular-nums">
+            <span>Past month</span>
+            <span className="text-right text-ink">{formatVol(forecast.realised_vol_1m)}</span>
+            <span>Past week</span>
+            <span className="text-right text-ink">{formatVol(forecast.realised_vol_1w)}</span>
+            <span>Next week</span>
+            <span className={`text-right font-medium ${rising ? "text-amber-300" : "text-sky-300"}`}>
+              {formatVol(forecast.forecast_vol_1w)}
+            </span>
+          </span>
+          <span className="mt-1.5 block border-t border-line pt-1.5 text-[11px] text-ink-faint">
+            Swings expected to {rising ? "grow" : "shrink"} · data to {forecast.as_of}
+          </span>
+        </>
+      }
     >
       <span className={`mr-1.5 ${rising ? "text-amber-300" : "text-sky-300"}`}>{rising ? "↗" : "↘"}</span>
       <span className="text-ink">{formatVol(forecast.forecast_vol_1w)}</span>
-    </span>
+    </Tip>
   );
 }
 
