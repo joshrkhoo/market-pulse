@@ -334,6 +334,7 @@ local vs base return perspectives.
 - Open is the session open. Close is the last completed session close (previous close while the market is still open). When a market is closed, Current and Close are often the same.
 - Indexes are quoted as a **level**; stocks, ETFs and futures are quoted as a **price**.
 - Yahoo Finance data is delayed — this is not a real-time trading system.
+- Deploys are path-filtered: Railway (`railway.json`) only redeploys the API when `backend/` or `requirements.txt` change, including the nightly forecast commit. Vercel (`frontend/vercel.json`) only rebuilds the site when `frontend/` changes.
 - Index levels are not directly comparable across markets; add them to the **compare chart** (rebased to 100) or use percentage returns.
 - On the compare chart, **local return** is native-currency performance only; **base-currency return** includes FX. Conversion runs before rebasing. This is not labelled as realised return.
 - The compare chart's **return perspective** and base currency are scoped to that chart (default USD). Picking **Local** applies no FX, so the return cards show only the native-currency return. The single-asset chart stays in each asset’s native currency.
