@@ -9,8 +9,9 @@ export type Category = "index" | "sector" | "cross_asset" | "commodity" | "ai" |
 /** Filter value: one category, or every ticker */
 export type CategoryFilter = Category | "all";
 
-/** Filter tabs in display order, matching the backend's instrument order */
+/** Filter tabs in display order: All first, then the backend's instrument order */
 export const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
+  { value: "all", label: "All" },
   { value: "index", label: "Indices" },
   { value: "sector", label: "Sectors" },
   { value: "cross_asset", label: "Cross-asset" },
@@ -18,7 +19,6 @@ export const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
   { value: "ai", label: "AI" },
   { value: "robotics", label: "Robotics" },
   { value: "stock", label: "Stocks" },
-  { value: "all", label: "All" },
 ];
 
 /** Category shown on first load, so the table opens on the core indices */
