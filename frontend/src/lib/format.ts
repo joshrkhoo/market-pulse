@@ -111,3 +111,11 @@ export function formatVol(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
   return `${(value * 100).toFixed(1)}%`;
 }
+
+/**
+ * Format a calendar date ("2026-12-24") as a short day, e.g. "Dec 24".
+ * Uses UTC so the day doesn't shift in western time zones.
+ */
+export function formatDay(value: string): string {
+  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+}

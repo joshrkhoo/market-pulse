@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import type { MarketSnapshot, VolatilityForecast } from "@/types/market";
-import { formatLevel, formatReturn, formatVol } from "@/lib/format";
+import { formatDay, formatLevel, formatReturn, formatVol } from "@/lib/format";
 
 import { Panel, PanelTitle, Tip } from "./ui";
 
@@ -15,11 +15,6 @@ interface ScreenerProps {
   volatility: Record<string, VolatilityForecast>;
   selectedSymbol: string;
   onSelect: (symbol: string) => void;
-}
-
-// Calendar date in UTC so it doesn't shift a day in western time zones, e.g. "Dec 24"
-function formatDay(value: string): string {
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 }
 
 /**
