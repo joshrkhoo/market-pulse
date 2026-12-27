@@ -360,13 +360,6 @@ export function Dashboard() {
             tick={ticks[selectedSymbol]}
             tickId={tickId}
           />
-          <VolatilityHistory
-            symbol={selectedSymbol}
-            market={selectedMarket}
-            backtest={marketBacktest?.response ?? null}
-            loading={marketBacktestLoading}
-            forecast={volatility?.markets[selectedSymbol]}
-          />
           {/* Below xl the right column drops under the page, so keep the outlook next to the chart */}
           <div className="xl:hidden">
             <VolatilityOutlook
@@ -395,6 +388,13 @@ export function Dashboard() {
             volatility={volatility?.markets ?? {}}
             selectedSymbol={selectedSymbol}
             onSelect={setSelectedSymbol}
+          />
+          <VolatilityHistory
+            symbol={selectedSymbol}
+            market={selectedMarket}
+            backtest={marketBacktest?.response ?? null}
+            loading={marketBacktestLoading}
+            forecast={volatility?.markets[selectedSymbol]}
           />
           <ModelPerformance backtest={backtest} />
         </div>
