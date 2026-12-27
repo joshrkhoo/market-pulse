@@ -59,8 +59,7 @@ function CompareTooltip({
 }
 
 /**
- * Every compared market rebased to 100 at the start of the range, plus a card per market
- * with its return in local currency and, in a base-currency view, after FX
+ * Every compared market rebased to 100 at the start of the range
  */
 export function ComparisonChart({ comparison, loading, colors }: ComparisonChartProps) {
   if (loading && !comparison) {
@@ -75,7 +74,6 @@ export function ComparisonChart({ comparison, loading, colors }: ComparisonChart
     return <div className="flex h-[320px] items-center justify-center text-sm text-amber-300">{comparison.error}</div>;
   }
 
-  const isLocal = comparison.perspective === "local";
   const active = comparison.series.filter((series) => series.points.length > 0);
   if (active.length === 0) {
     return (
@@ -156,43 +154,14 @@ export function ComparisonChart({ comparison, loading, colors }: ComparisonChart
         </ResponsiveContainer>
       </div>
 
-      {/* Return cards, best first */}
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-        {[...comparison.series]
-          .sort((a, b) => {
-            const x = (isLocal ? a.local_return_pct : a.base_return_pct) ?? -Infinity;
-            const y = (isLocal ? b.local_return_pct : b.base_return_pct) ?? -Infinity;
-            return y - x;
-          })
-          .map((series, index) => {
-            const headline = isLocal ? series.local_return_pct : series.base_return_pct;
-            return (
-              <div
-                key={series.symbol}
-                className="animate-fade-up rounded-xl border border-line bg-canvas p-3"
-                style={{ animationDelay: `${index * 40}ms` }}
-              >
-                <div className="flex items-center gap-2 text-xs text-ink-soft">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: colors[series.symbol] }} />
-                  <span className="truncate">{series.name}</span>
-                </div>
-                <div
-                  className={`mt-1.5 text-lg tabular-nums ${
-                    headline === null ? "text-ink-faint" : headline >= 0 ? "text-up" : "text-down"
-                  }`}
-                >
-                  {formatReturn(headline)}
-                </div>
-                <div className="text-[11px] text-ink-faint">
-                  {isLocal || series.native_currency === comparison.base_currency
-                    ? `in ${series.native_currency}`
-                    : `in ${comparison.base_currency} · ${formatReturn(series.local_return_pct)} in ${series.native_currency}`}
-                </div>
-                {series.error && <div className="mt-1 text-[11px] text-amber-300">{series.error}</div>}
-              </div>
-            );
-          })}
-      </div>
+      {/* A market whose data failed still gets a note; returns live on the chips above */}
+      {comparison.series
+        .filter((series) => series.error)
+        .map((series) => (
+          <p key={series.symbol} className="text-[11px] text-amber-300">
+            {series.name}: {series.error}
+          </p>
+        ))}
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import type { ComparisonResponse, ComparisonView, MarketSnapshot, Period } from "@/types/market";
 import { BASE_CURRENCIES, COMPARISON_PERIODS, LOCAL_VIEW, MAX_COMPARISON_SYMBOLS } from "@/types/market";
 
+import { formatReturn } from "@/lib/format";
+
 import { ComparisonChart } from "./ComparisonChart";
 import { Panel, PanelTitle, Segmented } from "./ui";
 
@@ -44,6 +46,12 @@ export function ComparePanel({
   loading,
 }: ComparePanelProps) {
   const nameOf = (symbol: string) => markets.find((market) => market.symbol === symbol)?.name ?? symbol;
+  // Each chip shows its market's return over the range, in the chosen currency view
+  const returnOf = (symbol: string): number | null => {
+    const series = comparison?.series.find((item) => item.symbol === symbol);
+    if (!series) return null;
+    return view === LOCAL_VIEW ? series.local_return_pct : series.base_return_pct;
+  };
 
   return (
     <Panel className="flex flex-col gap-4 p-5" delay={180}>
@@ -70,23 +78,29 @@ export function ComparePanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {symbols.map((symbol) => (
-          <span
-            key={symbol}
-            className="animate-fade-up inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas py-1 pl-2.5 pr-1 text-xs text-ink-soft"
-          >
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: colors[symbol] }} />
-            {nameOf(symbol)}
-            <button
-              type="button"
-              onClick={() => onRemove(symbol)}
-              aria-label={`Remove ${nameOf(symbol)} from comparison`}
-              className="grid h-4 w-4 place-items-center rounded-full text-ink-faint transition-colors hover:bg-raised hover:text-ink"
+        {symbols.map((symbol) => {
+          const change = returnOf(symbol);
+          return (
+            <span
+              key={symbol}
+              className="animate-fade-up inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas py-1 pl-2.5 pr-1 text-xs text-ink-soft"
             >
-              ×
-            </button>
-          </span>
-        ))}
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: colors[symbol] }} />
+              {nameOf(symbol)}
+              {change !== null && (
+                <span className={`tabular-nums ${change >= 0 ? "text-up" : "text-down"}`}>{formatReturn(change)}</span>
+              )}
+              <button
+                type="button"
+                onClick={() => onRemove(symbol)}
+                aria-label={`Remove ${nameOf(symbol)} from comparison`}
+                className="grid h-4 w-4 place-items-center rounded-full text-ink-faint transition-colors hover:bg-raised hover:text-ink"
+              >
+                ×
+              </button>
+            </span>
+          );
+        })}
         <span className="ml-1 text-[11px] text-ink-faint">
           {symbols.length}/{MAX_COMPARISON_SYMBOLS}
           {symbols.length === 0 ? " · press + next to a market to add it" : ""}
