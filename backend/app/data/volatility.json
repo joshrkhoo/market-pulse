@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T03:00:46+00:00",
+  "generated_at": "2027-01-02T02:49:40+00:00",
   "model": "Ridge",
   "horizon_days": 5,
   "markets": {
@@ -7,13 +7,13 @@
       "as_of": "2026-12-31",
       "realised_vol_1w": 0.1046,
       "realised_vol_1m": 0.1938,
-      "forecast_vol_1w": 0.1661
+      "forecast_vol_1w": 0.1632
     },
     "^IXIC": {
       "as_of": "2026-12-31",
       "realised_vol_1w": 0.1132,
       "realised_vol_1m": 0.2419,
-      "forecast_vol_1w": 0.2209
+      "forecast_vol_1w": 0.2198
     },
     "^DJI": {
       "as_of": "2026-12-31",
@@ -22,10 +22,10 @@
       "forecast_vol_1w": 0.1458
     },
     "^RUT": {
-      "as_of": "2026-12-30",
+      "as_of": "2026-12-31",
       "realised_vol_1w": 0.1343,
       "realised_vol_1m": 0.1764,
-      "forecast_vol_1w": 0.1938
+      "forecast_vol_1w": 0.2022
     },
     "^FTSE": {
       "as_of": "2026-12-31",
@@ -160,76 +160,76 @@
       "forecast_vol_1w": 0.0802
     },
     "CL=F": {
-      "as_of": "2026-12-30",
-      "realised_vol_1w": 0.4711,
-      "realised_vol_1m": 0.4397,
-      "forecast_vol_1w": 0.3834
+      "as_of": "2026-12-31",
+      "realised_vol_1w": 0.4878,
+      "realised_vol_1m": 0.4438,
+      "forecast_vol_1w": 0.3757
     },
     "BZ=F": {
-      "as_of": "2026-12-30",
-      "realised_vol_1w": 0.3301,
-      "realised_vol_1m": 0.391,
-      "forecast_vol_1w": 0.3783
+      "as_of": "2026-12-31",
+      "realised_vol_1w": 0.3344,
+      "realised_vol_1m": 0.3918,
+      "forecast_vol_1w": 0.4452
     },
     "NG=F": {
-      "as_of": "2026-12-30",
-      "realised_vol_1w": 1.3352,
-      "realised_vol_1m": 0.797,
-      "forecast_vol_1w": 0.702
+      "as_of": "2026-12-31",
+      "realised_vol_1w": 1.3374,
+      "realised_vol_1m": 0.7979,
+      "forecast_vol_1w": 0.7787
     },
     "RB=F": {
-      "as_of": "2026-12-30",
-      "realised_vol_1w": 0.3603,
-      "realised_vol_1m": 0.3586,
-      "forecast_vol_1w": 0.324
+      "as_of": "2026-12-31",
+      "realised_vol_1w": 0.3452,
+      "realised_vol_1m": 0.3553,
+      "forecast_vol_1w": 0.2972
     },
     "GC=F": {
       "as_of": "2026-12-31",
-      "realised_vol_1w": 0.1793,
-      "realised_vol_1m": 0.2144,
-      "forecast_vol_1w": 0.1998
+      "realised_vol_1w": 0.1892,
+      "realised_vol_1m": 0.2164,
+      "forecast_vol_1w": 0.2011
     },
     "SI=F": {
       "as_of": "2026-12-31",
-      "realised_vol_1w": 0.4764,
-      "realised_vol_1m": 0.4285,
-      "forecast_vol_1w": 0.4185
+      "realised_vol_1w": 0.4631,
+      "realised_vol_1m": 0.4252,
+      "forecast_vol_1w": 0.4156
     },
     "HG=F": {
-      "as_of": "2026-12-30",
-      "realised_vol_1w": 0.7463,
-      "realised_vol_1m": 0.4127,
-      "forecast_vol_1w": 0.25
+      "as_of": "2026-12-31",
+      "realised_vol_1w": 0.6944,
+      "realised_vol_1m": 0.3916,
+      "forecast_vol_1w": 0.3838
     },
     "PL=F": {
       "as_of": "2026-12-31",
-      "realised_vol_1w": 0.4316,
-      "realised_vol_1m": 0.3845,
-      "forecast_vol_1w": 0.4384
+      "realised_vol_1w": 0.492,
+      "realised_vol_1m": 0.4007,
+      "forecast_vol_1w": 0.4553
     },
     "ZC=F": {
-      "as_of": "2026-12-30",
-      "realised_vol_1w": 0.194,
-      "realised_vol_1m": 0.2244,
-      "forecast_vol_1w": 0.2098
+      "as_of": "2026-12-31",
+      "realised_vol_1w": 0.1933,
+      "realised_vol_1m": 0.2242,
+      "forecast_vol_1w": 0.2075
     },
     "ZW=F": {
-      "as_of": "2026-12-30",
+      "as_of": "2026-12-31",
       "realised_vol_1w": 0.2191,
       "realised_vol_1m": 0.2944,
-      "forecast_vol_1w": 0.2805
+      "forecast_vol_1w": 0.2876
     },
     "ZS=F": {
-      "as_of": "2026-12-30",
-      "realised_vol_1w": 0.1389,
-      "realised_vol_1m": 0.1562,
-      "forecast_vol_1w": 0.1731
+      "as_of": "2026-12-31",
+      "realised_vol_1w": 0.1542,
+      "realised_vol_1m": 0.1594,
+      "forecast_vol_1w": 0.1756
     },
     "KC=F": {
       "as_of": "2026-12-31",
-      "realised_vol_1w": 0.198,
-      "realised_vol_1m": 0.2908,
-      "forecast_vol_1w": 0.3237
+      "realised_vol_1w": 0.1944,
+      "realised_vol_1m": 0.2902,
+      "forecast_vol_1w": 0.324
     },
     "SB=F": {
       "as_of": "2026-12-31",
